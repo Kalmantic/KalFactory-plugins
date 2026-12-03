@@ -1,0 +1,52 @@
+{
+  "factoryId": "factory_greenfield01",
+  "revision": 1,
+  "status": "running",
+  "plane": "watch",
+  "goal": "Build a small HTTP app that starts without crashing",
+  "mode": "greenfield_product",
+  "deliveryLabel": null,
+  "watch": {
+    "routing": {
+      "decidedTeam": [
+        "discovery",
+        "research",
+        "design",
+        "approach",
+        "architecture",
+        "implementation",
+        "integration",
+        "checking"
+      ],
+      "why": "Greenfield pack plus two healthy independence classes",
+      "ran": ["discovery"]
+    },
+    "tasks": [
+      {
+        "id": "station_discovery",
+        "role": "discovery",
+        "label": "Product discovery",
+        "status": "completed",
+        "provider": "claude/opus",
+        "dependsOn": []
+      },
+      {
+        "id": "station_implementation",
+        "role": "implementation",
+        "label": "Implement",
+        "status": "queued",
+        "provider": "codex/gpt-5.4",
+        "dependsOn": ["station_architecture"]
+      }
+    ],
+    "spans": [
+      {
+        "id": "span_discovery",
+        "stationId": "station_discovery",
+        "label": "discovery",
+        "startedAt": "2026-08-22T00:00:00.000Z",
+        "endedAt": "2026-08-22T00:05:00.000Z"
+      }
+    ]
+  }
+}

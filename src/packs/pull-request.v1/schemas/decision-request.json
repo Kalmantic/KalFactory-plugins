@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "question", "whyNow", "options", "recommendation", "allowsFreeText"],
+  "properties": {
+    "id": { "type": "string" },
+    "question": { "type": "string" },
+    "whyNow": { "type": "string" },
+    "options": { "type": "array", "minItems": 1, "maxItems": 3 },
+    "recommendation": { "type": "string" },
+    "allowsFreeText": { "const": true }
+  }
+}

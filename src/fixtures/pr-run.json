@@ -1,0 +1,27 @@
+{
+  "factoryId": "factory_pr01",
+  "revision": 1,
+  "status": "running",
+  "plane": "watch",
+  "goal": "Add a scoped API change as a review-ready branch",
+  "mode": "pull_request",
+  "deliveryLabel": null,
+  "watch": {
+    "routing": {
+      "decidedTeam": ["discovery", "approach", "approachReview", "implementation", "checking"],
+      "why": "Pull-request pack with hybrid formation",
+      "ran": []
+    },
+    "tasks": [
+      {
+        "id": "station_approach",
+        "role": "approach",
+        "label": "Approach",
+        "status": "queued",
+        "provider": "codex/gpt-5.4",
+        "dependsOn": ["station_discovery"]
+      }
+    ],
+    "spans": []
+  }
+}

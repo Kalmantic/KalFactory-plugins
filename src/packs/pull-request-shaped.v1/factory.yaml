@@ -1,0 +1,12 @@
+schemaVersion: 1
+id: pull-request-shaped.v1
+modes: [pull_request]
+roles:
+  implementation: { skill: shaped-implementation, authority: write }
+  checking: { skill: shaped-product-checker, authority: verify, reviewsOutput: implementation }
+gates:
+  - { output: implementation, independentReview: true }
+completion:
+  primaryOutcome: review_ready_change
+  allowNonCriticalGaps: true
+  requiredReceipts: [technical, runnable, dependency, integrity]

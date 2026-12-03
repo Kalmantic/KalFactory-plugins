@@ -1,0 +1,17 @@
+schemaVersion: 1
+id: pull-request.v1
+modes: [pull_request]
+roles:
+  discovery: { skill: scoped-discovery, authority: read }
+  design: { skill: experience-design, authority: read }
+  approach: { skill: approach-author, authority: read }
+  approachReview: { skill: approach-reviewer, authority: verify, reviewsOutput: approach }
+  implementation: { skill: implementation, authority: write }
+  checking: { skill: product-checker, authority: verify, reviewsOutput: implementation }
+gates:
+  - { output: approach, independentReview: true }
+  - { output: implementation, independentReview: true }
+completion:
+  primaryOutcome: review_ready_change
+  allowNonCriticalGaps: true
+  requiredReceipts: [approach, intent, experience, technical, runnable, dependency, integrity]

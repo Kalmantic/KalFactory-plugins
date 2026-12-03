@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["crashed", "ready", "startCommand"],
+  "properties": {
+    "crashed": { "type": "boolean" },
+    "ready": { "type": "boolean" },
+    "startCommand": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+  }
+}

@@ -1,0 +1,35 @@
+providers:
+  - id: factory-goose
+    independenceClass: unknown
+    structuredOutput: strict-json
+    supportsActiveSteer: false
+  - id: pi
+    independenceClass: unknown
+    structuredOutput: strict-json
+    supportsActiveSteer: false
+  - id: claude
+    independenceClass: anthropic-claude
+    structuredOutput: strict-json
+    supportsActiveSteer: true
+  - id: codex
+    independenceClass: openai-codex
+    structuredOutput: native
+    supportsActiveSteer: true
+  - id: cursor
+    independenceClass: cursor-agent
+    structuredOutput: strict-json
+    supportsActiveSteer: true
+  - id: opencode
+    independenceClass: opencode-agent
+    structuredOutput: native
+    supportsActiveSteer: false
+  - id: agy
+    independenceClass: google-antigravity
+    structuredOutput: strict-json
+    supportsActiveSteer: false
+  # Qwen Code via ACP, typically bound to the user's OpenFactory endpoint.
+  # Per-binding classes come from the model the config selects.
+  - id: qwen
+    independenceClass: openfactory
+    structuredOutput: strict-json
+    supportsActiveSteer: false

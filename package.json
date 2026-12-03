@@ -1,0 +1,48 @@
+{
+  "name": "software-factory",
+  "version": "2.5.0",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kalmantic/Software-Factory-Plugins.git"
+  },
+  "type": "module",
+  "scripts": {
+    "format": "../Software-Factory-Core/node_modules/.bin/oxfmt",
+    "format:check": "../Software-Factory-Core/node_modules/.bin/oxfmt --check",
+    "lint": "../Software-Factory-Core/node_modules/.bin/oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && vitest run --config vitest.factory-pr-launcher.config.ts",
+    "test:client": "vitest run --config vitest.factory-pr-launcher.config.ts",
+    "test:inspector-lifecycle": "node --test src/factory-aida-session.browser.test.mjs",
+    "test:inspector-pane": "node --test src/factory-aida-pane.browser.test.mjs",
+    "test:inspector": "npm run test:inspector-lifecycle && npm run test:inspector-pane",
+    "proof:pi-goose-public": "../Software-Factory-Core/node_modules/.bin/tsx scripts/pi-goose-public-factory-proof.ts",
+    "build:documents": "node scripts/build-coworker-parser.mjs"
+  },
+  "dependencies": {
+    "@bytemd/plugin-gfm": "^1.22.0",
+    "@bytemd/plugin-mermaid": "^1.22.0",
+    "bytemd": "^1.22.0",
+    "fflate": "0.8.3",
+    "pdf-lib": "1.17.1",
+    "saxes": "6.0.0",
+    "yaml": "file:../Software-Factory-Core/node_modules/yaml"
+  },
+  "devDependencies": {
+    "@openkals/client": "file:../Software-Factory-Core/packages/client",
+    "@openkals/plugin": "file:../Software-Factory-Core/packages/plugin",
+    "@tanstack/react-query": "file:../Software-Factory-Core/node_modules/@tanstack/react-query",
+    "@types/node": "file:../Software-Factory-Core/node_modules/@types/node",
+    "@types/react": "file:../Software-Factory-Core/node_modules/@types/react",
+    "@types/ws": "file:../Software-Factory-Core/node_modules/@types/ws",
+    "esbuild": "file:../Software-Factory-Core/node_modules/esbuild",
+    "react": "file:../Software-Factory-Core/node_modules/react",
+    "react-native": "file:../Software-Factory-Core/node_modules/react-native",
+    "typescript": "file:../Software-Factory-Core/node_modules/typescript",
+    "vitest": "file:../Software-Factory-Core/node_modules/vitest",
+    "ws": "file:../Software-Factory-Core/node_modules/ws",
+    "zod": "file:../Software-Factory-Core/node_modules/zod"
+  }
+}

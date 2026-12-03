@@ -1,0 +1,80 @@
+name: Docs
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: Software-Factory-Plugins
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v3.2.0
+        with:
+          node-version: "22"
+
+      # The host checkout is optional. The doc check resolves every
+      # plugin-relative reference without it, and skips the host-relative ones.
+      # `secrets` is not available in a step `if`, so the gate reads `vars`.
+      - name: Mint scoped openKals reader token
+        id: app-token
+        if: ${{ vars.OPENKALS_READER_APP_CLIENT_ID != '' }}
+        continue-on-error: true
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.OPENKALS_READER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.OPENKALS_READER_APP_PRIVATE_KEY }}
+          owner: Kalmantic
+          repositories: openKals
+          permission-contents: read
+
+      - name: Checkout openKals host
+        if: ${{ steps.app-token.outputs.token != '' }}
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: Kalmantic/openKals
+          path: openKals
+          persist-credentials: false
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Revoke openKals reader token
+        if: ${{ always() && steps.app-token.outputs.token != '' }}
+        continue-on-error: true
+        env:
+          OPENKALS_READER_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          revoke_status="$(curl --connect-timeout 10 --max-time 30 --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --request DELETE \
+            --header "Authorization: Bearer $OPENKALS_READER_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/installation/token)"
+          test "$revoke_status" = 204
+
+      - name: Install plugin dependencies
+        working-directory: Software-Factory-Plugins
+        run: npm ci --no-audit --no-fund
+
+      - name: Check the design docs against the code they cite
+        working-directory: Software-Factory-Plugins
+        run: npx vitest run src/factory-docs-reference.test.ts

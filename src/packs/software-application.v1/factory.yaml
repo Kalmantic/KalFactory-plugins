@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: software-application.v1
+modes: [greenfield_product]
+roles:
+  discovery: { skill: product-discovery, authority: read }
+  research: { skill: component-research, authority: network_read }
+  design: { skill: experience-design, authority: read }
+  approach: { skill: approach-author, authority: read }
+  approachReview: { skill: approach-reviewer, authority: verify, reviewsOutput: approach }
+  architecture: { skill: architecture-author, authority: read }
+  architectureReview:
+    { skill: architecture-reviewer, authority: verify, reviewsOutput: architecture }
+  implementation: { skill: implementation, authority: write, parallelizable: true }
+  integration: { skill: integration, authority: write }
+  checking: { skill: product-checker, authority: verify, reviewsOutput: integration }
+  documentation: { skill: openwiki-documentation, authority: write }
+  handoff: { skill: working-handoff, authority: read }
+gates:
+  - { output: approach, independentReview: true }
+  - { output: architecture, independentReview: true, beforeParallelWriters: true }
+  - { output: integration, independentReview: true }
+completion:
+  primaryOutcome: working_application
+  allowNonCriticalGaps: true
+  requiredReceipts:
+    [approach, intent, experience, technical, runnable, dependency, knowledge, integrity]

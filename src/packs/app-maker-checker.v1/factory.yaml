@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: app-maker-checker.v1
+modes: [greenfield_product]
+roles:
+  implementation: { skill: app-maker, authority: write, parallelizable: true }
+  checking:
+    {
+      skill: app-checker,
+      authority: verify,
+      reviewsOutputByExecutionStrategy: { serial: implementation, parallel_modules: integration },
+    }
+  architecture:
+    { skill: app-architecture, authority: read, executionStrategies: [parallel_modules] }
+  architectureReview:
+    {
+      skill: app-architecture-checker,
+      authority: verify,
+      reviewsOutput: architecture,
+      executionStrategies: [parallel_modules],
+    }
+  integration: { skill: app-integration, authority: write, executionStrategies: [parallel_modules] }
+gates:
+  - { output: implementation, independentReview: true, executionStrategies: [serial] }
+  - {
+      output: architecture,
+      independentReview: true,
+      beforeParallelWriters: true,
+      executionStrategies: [parallel_modules],
+    }
+  - { output: integration, independentReview: true, executionStrategies: [parallel_modules] }
+completion:
+  primaryOutcome: working_application
+  allowNonCriticalGaps: true
+  requiredReceipts: [technical, runnable, dependency, knowledge, integrity]

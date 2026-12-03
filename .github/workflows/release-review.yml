@@ -1,0 +1,137 @@
+name: Release review
+
+on:
+  push:
+    branches:
+      - codex/release-0.79-ci
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-review-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-review:
+    runs-on: ubuntu-24.04
+    environment: release-host-read
+    timeout-minutes: 45
+    env:
+      NODE_OPTIONS: --max-old-space-size=2048
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: Software-Factory-Plugins
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Guard plugin source
+        working-directory: Software-Factory-Plugins
+        run: |
+          set -euo pipefail
+          trusted_source=21728e3d2cad2e4cdd7cf0a818af341ebe30d58f
+          git merge-base --is-ancestor "$trusted_source" HEAD
+          git diff --exit-code "$trusted_source"...HEAD -- . \
+            ':(exclude).github/workflows/release-review.yml' \
+            ':(exclude)scripts/release-review.test.mjs'
+
+      - name: Mint scoped openKals reader token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.OPENKALS_READER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.OPENKALS_READER_APP_PRIVATE_KEY }}
+          owner: Kalmantic
+          repositories: openKals
+          permission-contents: read
+
+      - name: Checkout exact openKals host revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: Kalmantic/openKals
+          ref: 454d11aff97a5a76a7ebf67ae67e2c0e3054624a
+          path: openKals
+          fetch-depth: 1
+          persist-credentials: false
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Revoke openKals reader token
+        if: ${{ always() && steps.app-token.outputs.token != '' }}
+        env:
+          OPENKALS_READER_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          revoke_status="$(curl --connect-timeout 10 --max-time 30 --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --request DELETE \
+            --header "Authorization: Bearer $OPENKALS_READER_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/installation/token)"
+          test "$revoke_status" = 204
+          revoked_status="$(curl --connect-timeout 10 --max-time 30 --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $OPENKALS_READER_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/installation/repositories)"
+          test "$revoked_status" = 401
+
+      - name: Gate host code on verified token revocation
+        run: |
+          set -euo pipefail
+          test "$(git -C openKals rev-parse HEAD)" = 454d11aff97a5a76a7ebf67ae67e2c0e3054624a
+          git -C openKals remote remove origin
+          if git -C openKals config --name-only --get http.https://github.com/.extraheader > /dev/null 2>&1; then
+            git -C openKals config --unset-all http.https://github.com/.extraheader
+          fi
+          if git -C openKals config --name-only --get http.extraheader > /dev/null 2>&1; then
+            git -C openKals config --unset-all http.extraheader
+          fi
+          test -z "$(git -C openKals remote)"
+          ! git -C openKals config --name-only --get-regexp '^http\..*\.extraheader$' > /dev/null 2>&1
+
+      - name: Install and build host plugin dependency
+        working-directory: openKals
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:client
+          npm run build:plugin
+
+      - name: Install plugin dependencies
+        working-directory: Software-Factory-Plugins
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify release-review contract
+        working-directory: Software-Factory-Plugins
+        run: node scripts/release-review.test.mjs
+
+      - name: Check plugin formatting
+        working-directory: Software-Factory-Plugins
+        run: npm run format:check
+
+      - name: Lint plugin
+        working-directory: Software-Factory-Plugins
+        run: npm run lint
+
+      - name: Typecheck plugin
+        working-directory: Software-Factory-Plugins
+        run: npm run typecheck
+
+      - name: Test plugin
+        working-directory: Software-Factory-Plugins
+        run: npm test -- --maxWorkers=1 --no-file-parallelism
+
+      - name: Verify clean worktrees
+        run: |
+          set -euo pipefail
+          git -C openKals diff --exit-code
+          git -C Software-Factory-Plugins diff --exit-code
