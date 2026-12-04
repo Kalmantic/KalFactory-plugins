@@ -79,6 +79,30 @@ describe.skipIf(!installedChromeBinary())("Host browser verification local bound
     ).rejects.toMatchObject({ code: "ENOENT" });
   }, 120_000);
 
+  test("suggests the rendered uppercase label without accepting the source-case target", async () => {
+    const { cwd, request } = await disposableHtmlFixture(
+      '<main><strong style="text-transform:uppercase">Quiet skies</strong><p data-empty-state>No transmissions.</p></main>',
+      [
+        scenario("source-case", "wide", {
+          action: "expect_text",
+          target: { by: "text", value: "Quiet skies" },
+          contains: "Quiet skies",
+        }),
+        scenario("rendered-case", "compact", {
+          action: "expect_text",
+          target: { by: "text", value: "QUIET SKIES" },
+          contains: "QUIET SKIES",
+        }),
+      ],
+    );
+    const result = await verify(cwd, request, "rendered-case");
+    expect(result.receipt.scenarios[0]?.status).toBe("failed");
+    expect(result.receipt.scenarios[0]?.observations[0]?.detail).toContain(
+      'Unique full visible text: "QUIET SKIES"',
+    );
+    expect(result.receipt.scenarios[1]?.status).toBe("passed");
+  }, 120_000);
+
   test("reports wrong value, checked, and enabled assertions from real Chrome", async () => {
     const { cwd, request } = await disposableFixture([
       scenario("wrong-value", "wide", {

@@ -39,7 +39,8 @@ import {
 import { extractBriefExactConstraints } from "./brief-provenance.shared";
 import { briefIntentCoverage } from "./team-recommendation-recover.shared";
 
-vi.mock("@openkals/plugin/server", () => ({
+vi.mock("@openkals/plugin/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@openkals/plugin/server")>()),
   defineRpc: <T>(contract: T): T => contract,
 }));
 
@@ -901,7 +902,11 @@ describe("Factory intake service", () => {
     for (const prompt of [system, existingSystem, prSystem]) {
       expect(prompt).toContain(PM_WORKING_LENS);
       expect(prompt).not.toContain("You are Boris Cherny");
-      expect(prompt).toContain("Only the separate Start Factory action can do that");
+      expect(prompt).toContain(
+        "Only the separate Start Factory action or the host Build now action can do that",
+      );
+      expect(prompt).toContain(".openfactory/intake/intake_abc/finalization.json");
+      expect(prompt).toContain("It acknowledges artifact completion, never approval or permission");
     }
     expect(prSystem).toContain("Ask only questions about material missing acceptance criteria");
     expect(prSystem).toContain("If the source is sufficient, write None.");

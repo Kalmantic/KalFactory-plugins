@@ -588,6 +588,41 @@ describe("bounded host-request correction", () => {
     })),
   };
 
+  test("corrects the live unsupported image role with precise guidance on the same Checker", async () => {
+    const malformed = {
+      ...REQUEST,
+      scenarios: REQUEST.scenarios.map((scenario) => ({
+        ...scenario,
+        steps: [{ action: "expect_visible", target: { by: "role", role: "img" } }],
+      })),
+    };
+    const setup = await fixture(
+      [result(requestEnvelope(malformed)), result(requestEnvelope()), accept()],
+      { hostOutcomes: ["passed"] },
+    );
+    try {
+      const final = await setup.bound.run(CHECKER_REQUEST, new AbortController().signal);
+      const calls = setup.inner.calls.filter((call) => call.authority === "verify");
+      expect(calls).toHaveLength(3);
+      expect(calls[1]).toMatchObject({
+        repairAgentId: IDENTITY.agentId,
+        repairAgentGeneration: IDENTITY.generation,
+        freshSession: false,
+      });
+      expect(calls[1]?.resumeNote).toContain("name is required");
+      expect(calls[1]?.resumeNote).toContain("button, link, textbox");
+      expect(calls[1]?.resumeNote).toContain("img");
+      expect(calls[1]?.resumeNote).toContain("expect_text");
+      expect(setup.host.runs()).toBe(1);
+      expect(JSON.parse(final.rawText)).toMatchObject({
+        verdict: "accept",
+        hostVerificationEvidence: { receipt: { status: "passed" } },
+      });
+    } finally {
+      await setup.artifacts.disposeFactory("factory_hostrequestcorrection");
+    }
+  }, 15_000);
+
   test("requires host evidence after an initial direct Checker accept", async () => {
     const setup = await fixture(
       [

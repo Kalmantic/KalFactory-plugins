@@ -215,6 +215,68 @@ describe("host browser verification request contract", () => {
     ).resolves.toMatchObject({ ok: false, code });
   });
 
+  test("keeps live runtime and substantive Markdown requirements out of browser scenarios, without dropping mixed UI promises", () => {
+    const runtime = {
+      id: "local_run_and_health",
+      statement: "A maintainer can run and verify the dependency-free page locally.",
+      observableEvidence:
+        "package.json provides start and test scripts; server honors PORT, /health returns JSON, and test.mjs checks /health using loopback and stops and awaits its server in finally.",
+    };
+    const documentation = {
+      id: "project_documentation",
+      statement:
+        "A maintainer can understand, test, and hand off the project from the required documentation.",
+      observableEvidence:
+        "README.md, docs/design.md, docs/test-cases.md, docs/overview.md, docs/tech.md, docs/plan.md, docs/verification.md, and docs/handoff.md contain concise substantive documentation; docs/test-cases.md includes real Given/When/Then cases for every outcome ID.",
+    };
+    expect(
+      hostBrowserCoverableOutcomeIds({
+        ...INTENT,
+        outcomes: [...INTENT.outcomes, runtime, documentation],
+      }),
+    ).toEqual(INTENT.outcomes.map((outcome) => outcome.id));
+    expect(
+      hostBrowserCoverableOutcomeIds({
+        ...INTENT,
+        outcomes: [
+          {
+            ...runtime,
+            statement: runtime.statement + " The page displays a usable health status control.",
+          },
+          {
+            ...documentation,
+            statement:
+              documentation.statement +
+              " The app renders the documentation with working navigation.",
+          },
+        ],
+      }),
+    ).toEqual([runtime.id, documentation.id]);
+  });
+
+  test("rejects the unsupported image-role target from the live Haiku request", async () => {
+    const repoRoot = await project();
+    const malformed = {
+      ...REQUEST,
+      scenarios: REQUEST.scenarios.map((scenario) => ({
+        ...scenario,
+        steps: [{ action: "expect_visible", target: { by: "role", role: "img" } }],
+      })),
+    };
+    const parsed = await parseHostBrowserVerificationRequest({
+      repoRoot,
+      rawText: JSON.stringify({
+        verdict: "needs_host_verification",
+        blocking: [HOST_BROWSER_PHASE_1_BLOCKER],
+        hostVerificationRequest: malformed,
+      }),
+    });
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) throw new Error("An unsupported image role must stay rejected");
+    expect(parsed.code).toBe("invalid_request");
+    expect(parsed.message).toContain("steps.0.target: Invalid input");
+  });
+
   test.each([
     ["title", "title", 160],
     ["id", "id", 80],

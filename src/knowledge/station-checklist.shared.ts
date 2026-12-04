@@ -15,7 +15,7 @@ export type ManagedChecklistSection = {
   suffix: string;
 };
 
-const CHECKLIST_HEADING = /^## Checklist\s*$/m;
+const CHECKLIST_HEADING = /^## Checklist[ \t]*\r?$/m;
 const CHECKLIST_ITEM = /^\s*[-*]\s+\[([ xX])\]\s+(.*)$/;
 
 export function splitManagedChecklist(body: string): ManagedChecklistSection | null {
@@ -25,17 +25,22 @@ export function splitManagedChecklist(body: string): ManagedChecklistSection | n
   }
   const prefix = body.slice(0, match.index);
   const afterHeading = body.slice(match.index + match[0].length).replace(/^\r?\n/, "");
-  const nextHeading = afterHeading.search(/^##\s+/m);
-  const section = nextHeading === -1 ? afterHeading : afterHeading.slice(0, nextHeading);
-  const suffix = nextHeading === -1 ? "" : afterHeading.slice(nextHeading);
-  const items = section
-    .split(/\r?\n/)
-    .map((line) => {
-      const item = CHECKLIST_ITEM.exec(line);
-      if (!item) return null;
-      return { checked: item[1] !== " ", text: item[2].trim() };
-    })
-    .filter((item): item is { checked: boolean; text: string } => item !== null);
+  // Own only the leading checkbox list. Prose beneath it is station-authored
+  // content even when the author did not introduce another Markdown heading.
+  const items: ManagedChecklistSection["items"] = [];
+  let cursor = 0;
+  let managedEnd = 0;
+  for (const line of afterHeading.match(/[^\n]*(?:\n|$)/g) ?? []) {
+    const item = CHECKLIST_ITEM.exec(line.replace(/\r?\n$/, ""));
+    if (item) {
+      items.push({ checked: item[1] !== " ", text: item[2].trim() });
+      managedEnd = cursor + line.length;
+    } else if (line.trim()) {
+      break;
+    }
+    cursor += line.length;
+  }
+  const suffix = afterHeading.slice(managedEnd);
   return { prefix, items, suffix };
 }
 

@@ -130,6 +130,36 @@ describe("persistStationRoleChecklist", () => {
     expect(restored).toContain("- [ ] Name audience, jobs, constraints, and outcomes");
   });
 
+  test.each([
+    "Audience: space-fan visitors confirm an invitation. No external research is claimed.\n",
+    "Audience: space-fan visitors confirm an invitation. No external research is claimed.\n\n## Visual direction\nA deliberate starfield and accessible primary action.\n",
+    "### Context\nSpace-fan visitors confirm an invitation.\n",
+  ])("preserves authored content outside the leading checkbox list: %s", async (prose) => {
+    const cwd = await mkdtemp(path.join(tmpdir(), "factory-checklist-prose-"));
+    directories.push(cwd);
+    await mkdir(path.join(cwd, "docs"));
+    await writeFile(
+      path.join(cwd, "docs/design.md"),
+      "# Design\n\n## Checklist\n\n- [x] Primary journey, states, and visual direction\n\n" + prose,
+    );
+    await persistStationRoleChecklist({
+      cwd,
+      role: "implementation",
+      packId: "app-maker-checker.v1",
+    });
+    const first = await readFile(path.join(cwd, "docs/design.md"), "utf8");
+    expect(first).toContain(prose);
+    expect(first).toContain("- [x] Primary journey, states, and visual direction");
+    expect(first).toContain("- [ ] Acceptance a host can see without reading source");
+    expect(hasSubstantiveContentOutsideChecklist(first)).toBe(true);
+    await persistStationRoleChecklist({
+      cwd,
+      role: "implementation",
+      packId: "app-maker-checker.v1",
+    });
+    expect(await readFile(path.join(cwd, "docs/design.md"), "utf8")).toBe(first);
+  });
+
   test("Plan seeds one slice per outcome; Implementation does not replace those rows", async () => {
     const cwd = await mkdtemp(path.join(tmpdir(), "factory-checklist-plan-"));
     directories.push(cwd);
@@ -200,7 +230,7 @@ describe("persistStationRoleChecklist", () => {
     await persistStationRoleChecklist({ cwd, role: "checking", outcomes: [{ id: "working_app" }] });
     const first = await readFile(path.join(cwd, "docs", "verification.md"), "utf8");
     expect(first).toBe(
-      "# Author review\n\nThe independent evidence is retained.\n\n## Checklist\n\n- [x] Author-specific evidence recorded\n- [x] Build slice prior_author_goal (app + tests/)\n- [ ] Manual audit still pending\n- [ ] Pass or fail working_app against the named tests and visible evidence\n## Evidence\nKeep this receipt link.\n",
+      "# Author review\n\nThe independent evidence is retained.\n\n## Checklist\n\n- [x] Author-specific evidence recorded\n- [x] Build slice prior_author_goal (app + tests/)\n- [ ] Manual audit still pending\n- [ ] Pass or fail working_app against the named tests and visible evidence\n\n## Evidence\nKeep this receipt link.\n",
     );
     await persistStationRoleChecklist({ cwd, role: "checking", outcomes: [{ id: "working_app" }] });
     expect(await readFile(path.join(cwd, "docs", "verification.md"), "utf8")).toBe(first);

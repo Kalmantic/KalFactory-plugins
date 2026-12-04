@@ -77,6 +77,7 @@ import {
 } from "./host-browser-verification.server";
 import {
   HOST_BROWSER_MAX_TOTAL_STEPS,
+  HOST_BROWSER_TARGET_GUIDANCE,
   isVerificationEnvironmentBlock,
   type HostBrowserTargetV1,
 } from "./host-browser-verification.shared";
@@ -1423,7 +1424,7 @@ export function createBoundStationExecutor(options: {
           `The trusted host receipt ${host.evidence.receipt.path} passed the app baseline, but could not resolve these requested targets:`,
           ...locatorFailures,
           `Original complete request (JSON):\n${JSON.stringify(parsed.request)}`,
-          "Repair only the unresolved targets listed above. Preserve every unaffected step, target, assertion, scenario id, outcome and order. Do not introduce a new locator guess while fixing another target. Use the Host's unique full visible text when supplied, including any prefix.",
+          "Repair only the unresolved targets listed above. Preserve every unaffected step, target, assertion, scenario id, outcome and order. Do not introduce a new locator guess while fixing another target. Use the Host's unique full visible text when supplied, including any prefix and CSS-rendered case. For a text target whose source case was transformed by CSS, correct both its exact locator and the assertion to the observed rendered case; preserve its meaning.",
           "Inspect the captured app and screenshots. Use only observed accessible targets; do not invent roles or confuse a semantic marker with data-testid. An accessible name comes from a label, aria-label or aria-labelledby, or the visible text of a button, link or heading; an element's id or class is not its name. Find a status or alert region by role alone, without a name, unless the page has more than one. Return a corrected complete request covering every approved outcome, or a structured rejection if the missing behavior is a real product defect. Do not edit the app or weaken its approved outcomes.",
         ].join("\n"),
       });
@@ -1732,7 +1733,11 @@ export function createBoundStationExecutor(options: {
           input.request.resumeNote,
           `Your prior host-verification request was rejected by the bounded protocol: ${input.message}`,
           ...(input.correctionKind === "schema"
-            ? [booleanEqualsCorrectionNote(input.message), totalStepsCorrectionNote(input.message)]
+            ? [
+                booleanEqualsCorrectionNote(input.message),
+                totalStepsCorrectionNote(input.message),
+                targetCorrectionNote(input.message),
+              ]
             : []),
           input.correctionKind === "mandatory_host_phase"
             ? "The last message must be the Phase 1 envelope: verdict needs_host_verification, blocking only visual_inspection_unavailable, and a complete hostVerificationRequest covering every approved outcome. Do not accept or reject until a host receipt is in context."
@@ -1743,6 +1748,12 @@ export function createBoundStationExecutor(options: {
       },
       input.signal,
     );
+  }
+
+  function targetCorrectionNote(message: string): string | null {
+    return /hostVerificationRequest\.scenarios\.\d+\.steps\.\d+\.target/.test(message)
+      ? HOST_BROWSER_TARGET_GUIDANCE
+      : null;
   }
 
   function booleanEqualsCorrectionNote(message: string): string | null {

@@ -46,6 +46,8 @@ const NAMED_HOST_BROWSER_ROLES = [
 ] as const;
 const LANDMARK_HOST_BROWSER_ROLES = ["alert", "status"] as const;
 
+export const HOST_BROWSER_TARGET_GUIDANCE = `Supported targets are {"by":"id","value":"observed-id"}, {"by":"test_id","value":"observed-test-id"}, {"by":"text","value":"exact visible text"}, or an observed role and accessible name. Named roles (name is required): ${NAMED_HOST_BROWSER_ROLES.join(", ")}. Only ${LANDMARK_HOST_BROWSER_ROLES.join(" and ")} may omit name. Other roles, including img, are unsupported; do not resend them or invent an id. Keep source-backed assertions and approved outcome coverage using supported HTML targets; Host baseline captures and the final independent visual review cover SVG/image appearance. Literal ids have no leading # and are not selectors. Use expect_text with contains for ordinary visible text, including status elements; expect_value with equals is only for an input control's value.`;
+
 export const HostBrowserTargetSchema = z.union([
   z.object({ by: z.literal("id"), value: IdentifierSchema }).strict(),
   z.object({ by: z.literal("text"), value: ShortTextSchema }).strict(),

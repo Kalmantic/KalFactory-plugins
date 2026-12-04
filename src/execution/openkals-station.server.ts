@@ -1859,6 +1859,17 @@ export function createOpenKalsStationExecutor(
         const initialSendKey = sentKey(agent.id, messageId);
         if (!sent.has(initialSendKey)) {
           try {
+            // Reactivating a completed Claude goal can immediately run its old
+            // task. Deliver the exact resumed request first, while the goal is
+            // still complete, so autonomous work sees the correction context.
+            const taskBeforeGoal = Boolean(request.repairAgentId && binding.startsWith("claude/"));
+            if (taskBeforeGoal) {
+              await sendToProvider(prompt, { messageId });
+              if (signal.aborted) {
+                await agent.cancel();
+                return canceledStation(agent.id);
+              }
+            }
             if (goalCommand && !managedCompletion) {
               const goalMessageId = `${messageId}:goal`;
               const goalKey = sentKey(agent.id, goalMessageId);
@@ -1884,7 +1895,12 @@ export function createOpenKalsStationExecutor(
               }
             }
             latestMessageId = messageId;
-            await sendToProvider(prompt, { messageId });
+            if (taskBeforeGoal) {
+              // The out-of-band goal acknowledgement is not the model task.
+              sourceLeases.get(agent.id)?.observeRequest(messageId);
+            } else {
+              await sendToProvider(prompt, { messageId });
+            }
             sent.add(initialSendKey);
           } catch (error) {
             providerDispatchFailures.add(error);

@@ -924,7 +924,9 @@ export const HOST_BROWSER_TARGET_OPERATION = `function (target, operation, expec
     // separate matching elements remain ambiguous and cannot authorize an action.
     matches = exact.filter((element) => !exact.some((other) => other !== element && element.contains(other)));
     if (matches.length === 0 && normalized(target.value).length >= 4) {
-      const partial = candidates.filter((element) => textOf(element).includes(normalized(target.value)));
+      // Suggestions never authorize an operation. Include rendered case changes
+      // (for example CSS uppercase) so the Checker can correct an exact locator.
+      const partial = candidates.filter((element) => textOf(element).toLocaleLowerCase().includes(normalized(target.value).toLocaleLowerCase()));
       const deepest = partial.filter((element) => !partial.some((other) => other !== element && element.contains(other)));
       if (deepest.length === 1 && textOf(deepest[0]).length <= 160) suggestedText = textOf(deepest[0]);
     }
@@ -1055,7 +1057,18 @@ function isNoninteractiveHostOutcome(outcome: {
     (COMMAND_TEST_EVIDENCE.test(blob) || HTTP_ENDPOINT_EVIDENCE.test(blob)) &&
     !UI_SURFACE_REFERENCE.test(blob) &&
     !BROWSER_OBSERVABLE_OUTCOME.test(blob);
+  // "Run the page locally" is process evidence when the complete promise is
+  // local execution and its evidence names scripts; mixed UI promises stay rendered checks.
+  const localRuntimeOnly =
+    /^(?:a |the )?(?:maintainer|developer|operator) can (?:run|start|launch)(?: and (?:verify|test))? (?:the |a )?(?:dependency-free )?(?:app|application|page|project|server) locally[.!?]?$/i.test(
+      outcome.statement.trim(),
+    ) &&
+    /\b(?:package\.json|test\.[cm]?js)\b/i.test(outcome.observableEvidence) &&
+    /\b(?:scripts?|loopback)\b/i.test(outcome.observableEvidence) &&
+    !UI_SURFACE_REFERENCE.test(outcome.observableEvidence) &&
+    !BROWSER_OBSERVABLE_OUTCOME.test(blob);
   return (
+    localRuntimeOnly ||
     NONINTERACTIVE_HOST_OUTCOME.test(blob) ||
     isDocumentationOnlyHostOutcome(outcome) ||
     isSourceFileHostOutcome(outcome) ||
@@ -1098,7 +1111,9 @@ function isSourceFileHostOutcome(outcome: {
     // An outcome that names an explicit markdown artifact and promises no
     // rendered behavior is about the file, whatever verb the planner used.
     const contentCheck =
-      fileContentCheck.test(blob) || /\b(?:content|lines?|text|readable|unmodified)\b/i.test(blob);
+      fileContentCheck.test(blob) ||
+      /\b(?:content|lines?|text|readable|unmodified)\b/i.test(blob) ||
+      /\b(?:contain(?:s)?|include(?:s)?)\b[^.!?\n]{0,120}\bdocumentation\b/i.test(blob);
     if (contentCheck) return true;
   }
   // Do not turn an asset's rendered appearance or interaction into a source-only check.

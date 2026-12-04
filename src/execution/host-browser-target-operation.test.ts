@@ -82,6 +82,19 @@ describe("host browser actual DOM target operation", () => {
       evaluate('<script style="opacity:1">Click the button</script>', "Click the button", target),
     ).toMatchObject({ ok: false });
   });
+  test("case-only suggestions remain failures and never resolve ambiguous targets", () => {
+    const html = '<strong style="opacity:1">QUIET SKIES</strong>';
+    expect(evaluate(html, "Quiet skies", { by: "text", value: "Quiet skies" })).toMatchObject({
+      ok: false,
+      suggestedText: "QUIET SKIES",
+    });
+    expect(
+      evaluate(html + html, "Quiet skies", { by: "text", value: "Quiet skies" }),
+    ).not.toHaveProperty("suggestedText");
+    expect(evaluate(html, "QUIET SKIES", { by: "text", value: "QUIET SKIES" })).toMatchObject({
+      ok: true,
+    });
+  });
   test("a missing exact text target suggests a unique visible full label without accepting or acting on the partial target", () => {
     const text =
       "Click the button above to increment the counter. The count updates instantly on your device.";

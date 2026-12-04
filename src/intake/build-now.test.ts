@@ -12,7 +12,10 @@ import type { FactoryIntakeState } from "./contracts.shared";
 import type { FactoryIntakePersistence } from "./persistence.server";
 import { createFactoryIntakeService } from "./service.server";
 
-vi.mock("@openkals/plugin/server", () => ({ defineRpc: <T>(contract: T): T => contract }));
+vi.mock("@openkals/plugin/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@openkals/plugin/server")>()),
+  defineRpc: <T>(contract: T): T => contract,
+}));
 
 const TEAM = {
   schemaVersion: 1 as const,

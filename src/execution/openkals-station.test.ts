@@ -5513,6 +5513,51 @@ ${JSON.stringify({
     ).rejects.toMatchObject({ code: "invalid_repair_agent" });
   });
 
+  test.each([false, true])(
+    "Claude receives its exact correction before goal reactivation; Stop=%s",
+    async (stop) => {
+      const host = new FakeAgentHost();
+      const stations = executor(host);
+      const initial = await stations.run(
+        request({ provider: "claude/opus", freshSession: true, commandId: "initial" }),
+        new AbortController().signal,
+      );
+      const binding = initial.resolvedBinding!;
+      const checker = host.agent(binding.agentId);
+      checker.snapshot.status = "idle";
+      checker.snapshot.attentionReason = "finished";
+      const controller = new AbortController();
+      const taskAtGoal: string[] = [];
+      host.onGoalSend = () => taskAtGoal.push(host.sends.at(-1)?.text ?? "missing");
+      host.onSend = (send) => {
+        if (stop && send.messageId === "correction") controller.abort();
+      };
+      const result = await stations.run(
+        request({
+          provider: "claude/opus",
+          commandId: "correction",
+          repairAgentId: binding.agentId,
+          repairAgentGeneration: binding.generation,
+          freshSession: false,
+          resumeNote:
+            'Use the observed full text "INTAKE_WORKS · KEEP LOOKING UP"; the earlier target failed.',
+        }),
+        controller.signal,
+      );
+      expect(host.creates).toHaveLength(1);
+      if (stop) {
+        expect(result.exitStatus).toBe("canceled");
+        expect(taskAtGoal).toEqual([]);
+      } else {
+        expect(result.resolvedBinding).toEqual(binding);
+        expect(taskAtGoal).toHaveLength(1);
+        expect(taskAtGoal[0]).toContain(
+          'Use the observed full text "INTAKE_WORKS · KEEP LOOKING UP"',
+        );
+      }
+    },
+  );
+
   test("a correction reuses its just-completed exact Checker after a fresh inventory proof", async () => {
     const host = new FakeAgentHost();
     const stations = executor(host);
