@@ -526,7 +526,7 @@ async function fixture(
     },
     new AbortController().signal,
   );
-  return { artifacts, bound, host, inner };
+  return { repo, artifacts, bound, host, inner };
 }
 
 const CHECKER_REQUEST: StationRunRequest = {
@@ -871,6 +871,25 @@ describe("bounded host-request correction", () => {
       }
     },
   );
+
+  test("final review identifies the immutable worktree instead of the parent checkout as its product source", async () => {
+    const setup = await fixture([result(requestEnvelope()), accept()], {
+      hostOutcomes: ["passed"],
+    });
+    try {
+      await setup.bound.run(CHECKER_REQUEST, new AbortController().signal);
+      const calls = setup.inner.calls.filter((call) => call.authority === "verify");
+      expect(calls).toHaveLength(2);
+      const final = calls[1]!;
+      expect(final.cwd).toBeTruthy();
+      expect(final.cwd).not.toBe(setup.repo);
+      expect(final.resumeNote).toContain(JSON.stringify(final.cwd));
+      expect(final.resumeNote).toContain("product source, tests, and documentation");
+      expect(final.resumeNote).toContain("Confirm a missing file in this captured directory");
+    } finally {
+      await setup.artifacts.disposeFactory("factory_hostrequestcorrection");
+    }
+  });
 
   test("final Checker receives the exact failed request step and cannot infer an unrun click failed", async () => {
     const request = structuredClone(REQUEST);

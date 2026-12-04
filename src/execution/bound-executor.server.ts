@@ -1574,7 +1574,12 @@ export function createBoundStationExecutor(options: {
         repairAgentId: undefined,
         repairAgentGeneration: undefined,
         timeoutMs: finalCheckerTimeoutMs,
-        resumeNote: hostBrowserReceiptNote(host, options.repoRoot, parsed.request),
+        resumeNote: hostBrowserReceiptNote(
+          host,
+          options.repoRoot,
+          parsed.request,
+          input.checkerCwd,
+        ),
       },
       input.signal,
     );
@@ -2679,6 +2684,7 @@ function hostBrowserReceiptNote(
   host: HostBrowserVerificationResult,
   repoRoot: string,
   request: Extract<HostBrowserRequestParseResult, { ok: true }>["request"],
+  capturedCwd: string,
 ): string {
   const screenshots = host.receipt.scenarios
     .flatMap((scenario) =>
@@ -2687,6 +2693,8 @@ function hostBrowserReceiptNote(
     .join(", ");
   return [
     "Host browser evidence is available for this same captured artifact.",
+    `Captured product directory: ${JSON.stringify(capturedCwd)}. Resolve all product source, tests, and documentation inside this directory, even when the brief, intent contract, or receipt has an absolute path elsewhere.`,
+    "Confirm a missing file in this captured directory before reporting it as a product defect. The parent Factory checkout can contain an older version; do not derive product paths from the Game Plan or intake path.",
     `Receipt: ${host.evidence.receipt.path}`,
     `Executed request: ${host.evidence.request.path}`,
     `Host result: ${host.receipt.status}.`,
