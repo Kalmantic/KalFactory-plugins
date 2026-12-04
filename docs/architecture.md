@@ -30,6 +30,11 @@ Factory uses a host-managed graph of separate agent sessions. It applies the dec
 
 Native Pi station goals are enabled only when the host advertises the reservation, goal, scheduling and correlated-receipt capabilities and verifies that the installed Pi executable supports them. Otherwise Pi keeps its existing task-level goal context, and Factory shows that native goal mode is unavailable. Governor and intake currently use their existing goal context; the native lifecycle below applies to station attempts, including bounded Checker follow-ups. Managed Pi Checker request corrections use journaled turns in the same live session; after the host evidence is validated and the first goal is durably completed, phase 2 uses a fresh agent and distinct goal bound to the same captured commit, tree and host-evidence digest. The existing Checker worktree is retained across these phases.
 
+Claude's bounded host-request corrections retain the settled goal and send one
+ordinary turn. A native `/goal` can start the old task before a correction, or
+queue behind it and time out. Phase 2 still uses a fresh session and goal.
+Use `npm run proof:claude-host-correction` for the capped live native regression.
+
 The engine durably reserves each station attempt and each distinct turn before admission. It commits the accepted task, receipt digest, writer capture identity and goal-completion command together, holds dependent dispatch until the matching completion acknowledgement is durable, and never treats generic agent idle as a turn receipt. A durable marker prevents a missing or damaged managed checkpoint from looking like a new run.
 
 Quota handoff retires provider ownership separately from station acceptance. Save its intent before native pause, and require the matching pause, confirmed source shutdown and target-start acknowledgement in the same conversation before recording retirement. Retain the captured goal across providers: rendering a fresh goal for the destination can change its objective. Retirement is not product acceptance. If its write fails after destination startup, the run still needs ownership reconciliation. A saved handoff cannot reopen the source or authorize target creation after restart.

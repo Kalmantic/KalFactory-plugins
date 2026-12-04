@@ -1859,18 +1859,15 @@ export function createOpenKalsStationExecutor(
         const initialSendKey = sentKey(agent.id, messageId);
         if (!sent.has(initialSendKey)) {
           try {
-            // Reactivating a completed Claude goal can immediately run its old
-            // task. Deliver the exact resumed request first, while the goal is
-            // still complete, so autonomous work sees the correction context.
-            const taskBeforeGoal = Boolean(request.repairAgentId && binding.startsWith("claude/"));
-            if (taskBeforeGoal) {
-              await sendToProvider(prompt, { messageId });
-              if (signal.aborted) {
-                await agent.cancel();
-                return canceledStation(agent.id);
-              }
-            }
-            if (goalCommand && !managedCompletion) {
+            // A bounded Checker encoding/target correction is one ordinary turn
+            // under the retained goal. Re-issuing /goal can run the old task, or
+            // queue behind the correction and time out while it is still running.
+            const retainClaudeGoal = Boolean(
+              request.repairAgentId &&
+              request.goalScope === "app_checker_phase_1" &&
+              binding.startsWith("claude/"),
+            );
+            if (goalCommand && !managedCompletion && !retainClaudeGoal) {
               const goalMessageId = `${messageId}:goal`;
               const goalKey = sentKey(agent.id, goalMessageId);
               if (!sent.has(goalKey)) {
@@ -1895,12 +1892,7 @@ export function createOpenKalsStationExecutor(
               }
             }
             latestMessageId = messageId;
-            if (taskBeforeGoal) {
-              // The out-of-band goal acknowledgement is not the model task.
-              sourceLeases.get(agent.id)?.observeRequest(messageId);
-            } else {
-              await sendToProvider(prompt, { messageId });
-            }
+            await sendToProvider(prompt, { messageId });
             sent.add(initialSendKey);
           } catch (error) {
             providerDispatchFailures.add(error);

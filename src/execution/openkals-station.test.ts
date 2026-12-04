@@ -5514,12 +5514,27 @@ ${JSON.stringify({
   });
 
   test.each([false, true])(
-    "Claude receives its exact correction before goal reactivation; Stop=%s",
+    "Claude's bounded host correction retains its goal; Stop=%s",
     async (stop) => {
       const host = new FakeAgentHost();
+      const station = {
+        provider: "claude/opus",
+        role: "checking",
+        sourceRole: "checking",
+        authority: "verify" as const,
+        goalScope: "app_checker_phase_1" as const,
+      };
+      const reply = {
+        status: "idle" as const,
+        error: null,
+        lastMessage: '{"verdict":"reject","blocking":["Observed source defect"]}',
+        usage: null,
+      };
+      host.enqueue(station.provider, reply);
+      host.enqueue(station.provider, reply);
       const stations = executor(host);
       const initial = await stations.run(
-        request({ provider: "claude/opus", freshSession: true, commandId: "initial" }),
+        request({ ...station, freshSession: true, commandId: "initial" }),
         new AbortController().signal,
       );
       const binding = initial.resolvedBinding!;
@@ -5527,14 +5542,12 @@ ${JSON.stringify({
       checker.snapshot.status = "idle";
       checker.snapshot.attentionReason = "finished";
       const controller = new AbortController();
-      const taskAtGoal: string[] = [];
-      host.onGoalSend = () => taskAtGoal.push(host.sends.at(-1)?.text ?? "missing");
       host.onSend = (send) => {
         if (stop && send.messageId === "correction") controller.abort();
       };
       const result = await stations.run(
         request({
-          provider: "claude/opus",
+          ...station,
           commandId: "correction",
           repairAgentId: binding.agentId,
           repairAgentGeneration: binding.generation,
@@ -5545,16 +5558,13 @@ ${JSON.stringify({
         controller.signal,
       );
       expect(host.creates).toHaveLength(1);
-      if (stop) {
-        expect(result.exitStatus).toBe("canceled");
-        expect(taskAtGoal).toEqual([]);
-      } else {
-        expect(result.resolvedBinding).toEqual(binding);
-        expect(taskAtGoal).toHaveLength(1);
-        expect(taskAtGoal[0]).toContain(
-          'Use the observed full text "INTAKE_WORKS · KEEP LOOKING UP"',
-        );
-      }
+      expect(host.goalSends).toHaveLength(1);
+      expect(host.goalSends[0]?.messageId).toBe("initial:goal");
+      expect(host.sends[1]?.text).toContain(
+        'Use the observed full text "INTAKE_WORKS · KEEP LOOKING UP"',
+      );
+      if (stop) expect(result.exitStatus).toBe("canceled");
+      else expect(result.resolvedBinding).toEqual(binding);
     },
   );
 

@@ -19,7 +19,8 @@
     "test:inspector-pane": "node --test src/factory-aida-pane.browser.test.mjs",
     "test:inspector": "npm run test:inspector-lifecycle && npm run test:inspector-pane",
     "proof:pi-goose-public": "../Software-Factory-Core/node_modules/.bin/tsx scripts/pi-goose-public-factory-proof.ts",
-    "build:documents": "node scripts/build-coworker-parser.mjs"
+    "build:documents": "node scripts/build-coworker-parser.mjs",
+    "proof:claude-host-correction": "../Software-Factory-Core/node_modules/.bin/tsx scripts/claude-host-correction-proof.mjs --execute"
   },
   "dependencies": {
     "@bytemd/plugin-gfm": "^1.22.0",
