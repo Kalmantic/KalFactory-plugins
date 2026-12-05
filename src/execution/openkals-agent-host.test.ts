@@ -146,6 +146,43 @@ describe("createOpenKalsAgentHost", () => {
     ]);
   });
 
+  test.each([false, true])(
+    "deferred Codex Checker startup needs explicit host support (%s)",
+    async (supported) => {
+      const sends: unknown[] = [];
+      const host = createOpenKalsAgentHost({
+        agents: {
+          supportsFactoryNativeCodexGoals: () => true,
+          supportsFactoryCodexDeferredGoals: () => supported,
+          ref: () => ({
+            ...fakeHandle("checker"),
+            send: async (...args: unknown[]) => {
+              sends.push(args);
+            },
+          }),
+        },
+      } as unknown as openKalsApi);
+      const input = {
+        goalId: "checker-phase",
+        objective: "Review the approved page",
+        deferActivation: true,
+      };
+      const pending = host.ref("checker").nativeCodexGoal!.start(input);
+      if (supported) {
+        await pending;
+        expect(sends).toEqual([
+          [
+            `/openkals_factory_codex_goal_v1 ${JSON.stringify({ operation: "start", ...input })}`,
+            { messageId: "checker-phase:goal" },
+          ],
+        ]);
+      } else {
+        await expect(pending).rejects.toMatchObject({ code: "host_update_required" });
+        expect(sends).toEqual([]);
+      }
+    },
+  );
+
   test("gates native Codex control before sending machine commands to the host", async () => {
     const sends: Array<{ text: string; options: unknown }> = [];
     const old = createOpenKalsAgentHost({

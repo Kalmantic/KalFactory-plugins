@@ -229,7 +229,13 @@ export class ChromeCdpPage {
         sameOrigin = false;
       }
       if (sameOrigin) {
-        await this.command("Fetch.continueRequest", { requestId: event.requestId });
+        try {
+          await this.command("Fetch.continueRequest", { requestId: event.requestId });
+        } catch (error) {
+          // Reload can retire an already-approved request before Chrome receives
+          // its continuation. Keep all other errors and off-origin refusals visible.
+          if (!(error instanceof Error) || error.message !== "Invalid InterceptionId.") throw error;
+        }
         return;
       }
       this.violations.push(`Blocked off-origin browser request: ${safeUrl(event.request.url)}`);

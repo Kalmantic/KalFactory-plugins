@@ -1,6 +1,9 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { resolveOpenkalsHostCheckout } from "../openkals-checkout-path";
 import { afterEach, describe, expect, test } from "vitest";
 import { installedChromeBinary } from "./chrome-cdp-page.server";
 import {
@@ -16,6 +19,13 @@ import {
   type HostBrowserStepV1,
   type HostBrowserTargetV1,
 } from "./host-browser-verification.shared";
+
+const { PNG } = createRequire(
+  path.join(
+    resolveOpenkalsHostCheckout(fileURLToPath(new URL("../../", import.meta.url))),
+    "package.json",
+  ),
+)("pngjs");
 
 const directories: string[] = [];
 const CAPTURE_DIGEST = "a".repeat(40);
@@ -363,6 +373,7 @@ describe.skipIf(!installedChromeBinary())("Host browser verification local bound
 
     const result = await verify(cwd, request, "hydrated-text");
 
+    expect(result.receipt.findings).toEqual([]);
     expect(result.receipt.status).toBe("passed");
     expect(result.receipt.artifactUnchanged).toBe(true);
     expect(result.receipt.findings).toEqual([]);
@@ -377,7 +388,93 @@ describe.skipIf(!installedChromeBinary())("Host browser verification local bound
     }
   }, 120_000);
 
-  test("bounds absent text and does not retry ambiguity or mutating operations", async () => {
+  test("waits for a scroll-revealed control before clicking exactly once at wide and compact sizes", async () => {
+    const { cwd, request } = await disposableHtmlFixture(
+      `<!doctype html><style>html { scroll-behavior: smooth } #lore { margin-top: 180vh } button { position: fixed; bottom: 20px; right: 20px }</style>
+<a href="#lore">Enter the Archive</a><section id="lore"><h2>Lore and highlights</h2></section>
+<button hidden>Back to top</button><output id="clicks">0</output>
+<script>
+let clicks = 0;
+const button = document.querySelector('button');
+addEventListener('scroll', () => { if (scrollY > innerHeight / 2) button.hidden = false; });
+button.onclick = () => { document.querySelector('#clicks').textContent = String(++clicks); scrollTo({top: 0, behavior: 'smooth'}); };
+</script>`,
+      (["wide", "compact"] as const).map((viewport) =>
+        scenarioWithSteps(`scroll-${viewport}`, viewport, [
+          { action: "click", target: { by: "role", role: "link", name: "Enter the Archive" } },
+          { action: "expect_visible", target: role("heading", "Lore and highlights") },
+          { action: "click", target: role("button", "Back to top") },
+          { action: "expect_text", target: { by: "id", value: "clicks" }, contains: "1" },
+        ]),
+      ),
+    );
+    const result = await verify(cwd, request, "scroll-revealed");
+    expect(result.receipt.status).toBe("passed");
+    expect(result.receipt.artifactUnchanged).toBe(true);
+    expect(result.receipt.scenarios.map(({ status }) => status)).toEqual(["passed", "passed"]);
+  }, 120_000);
+
+  test("captures the initial viewport after smooth return navigation and reload", async () => {
+    const { cwd, request } = await disposableHtmlFixture(
+      `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{scroll-behavior:smooth}body{margin:0}header{height:40px;background:#ff00ff}#archive{margin-top:180vh;min-height:80vh}button{position:fixed;bottom:20px;right:20px}</style>
+<header></header><h1>Initial page</h1><output id="scroll-state">At top</output><a href="#archive">Open archive</a><section id="archive"><h2>Archive</h2></section><button hidden>Back to top</button>
+<script>const button=document.querySelector('button');addEventListener('scroll',()=>{button.hidden=scrollY<=innerHeight/2;document.querySelector('#scroll-state').textContent=scrollY===0?'At top':'Scrolling'});button.onclick=()=>{history.replaceState(null,'',location.pathname);scrollTo({top:0,behavior:'smooth'})};</script>`,
+      (["wide", "compact"] as const).map((viewport) =>
+        scenarioWithSteps(`settled-${viewport}`, viewport, [
+          { action: "click", target: { by: "role", role: "link", name: "Open archive" } },
+          { action: "expect_visible", target: role("heading", "Archive") },
+          { action: "click", target: role("button", "Back to top") },
+          {
+            action: "expect_text",
+            target: { by: "id", value: "scroll-state" },
+            contains: "At top",
+          },
+          { action: "reload" },
+          { action: "expect_visible", target: role("heading", "Initial page") },
+        ]),
+      ),
+    );
+    const result = await verify(cwd, request, "settled-capture");
+    expect(result.receipt.status).toBe("passed");
+    for (const scenario of result.receipt.scenarios) {
+      expect(scenario.screenshot).toBeDefined();
+      const png = PNG.sync.read(await readFile(scenario.screenshot!.path));
+      const offset = (20 * png.width + 20) * 4;
+      expect([...png.data.subarray(offset, offset + 4)]).toEqual([255, 0, 255, 255]);
+    }
+  }, 120_000);
+
+  test("waits for a delayed input and fills once while refusing an ambiguous click immediately", async () => {
+    const { cwd, request } = await disposableHtmlFixture(
+      `<!doctype html><div id="controls"></div><output id="edits">0</output>
+<button onclick="fetch('/hydrated-data')">Duplicate action</button><button id="duplicate" onclick="fetch('/hydrated-data')">Duplicate action</button>
+<script>addEventListener('load', () => setTimeout(() => {
+  document.querySelector('#duplicate').remove();
+  const input = document.createElement('input'); input.id = 'late-input';
+  let edits = 0; input.oninput = () => document.querySelector('#edits').textContent = String(++edits);
+  document.querySelector('#controls').append(input);
+}, 500));</script>`,
+      [
+        scenarioWithSteps("delayed-fill", "wide", [
+          { action: "fill", target: { by: "id", value: "late-input" }, value: "Ready" },
+          { action: "expect_value", target: { by: "id", value: "late-input" }, equals: "Ready" },
+          { action: "expect_text", target: { by: "id", value: "edits" }, contains: "1" },
+        ]),
+        scenario("ambiguous-click", "compact", {
+          action: "click",
+          target: role("button", "Duplicate action"),
+        }),
+      ],
+    );
+    const result = await verify(cwd, request, "control-readiness");
+    expect(result.receipt.scenarios[0]?.status).toBe("passed");
+    expectFailed(result, "ambiguous-click", "The requested accessible target was ambiguous.");
+    await expect(
+      readFile(path.join(cwd, ".openfactory/hydration-requests.json"), "utf8"),
+    ).rejects.toMatchObject({ code: "ENOENT" });
+  }, 120_000);
+
+  test("bounds absent targets and refuses ambiguity without replaying mutating operations", async () => {
     const { cwd, request } = await disposableHtmlFixture(
       `<!doctype html>
 <main>
@@ -390,8 +487,7 @@ describe.skipIf(!installedChromeBinary())("Host browser verification local bound
   addEventListener("load", () => {
     setTimeout(() => {
       document.querySelector("#duplicate").remove();
-      document.querySelector("#late-controls").innerHTML =
-        '<button data-testid="late-button">Late action</button><input data-testid="late-input">';
+
     }, 350);
   });
 </script>`,
@@ -462,54 +558,62 @@ describe.skipIf(!installedChromeBinary())("Host browser verification local bound
     });
   }, 120_000);
 
-  test("preserves cancellation while text is hydrating after reload without recording a verdict", async () => {
-    const { cwd, request } = await disposableHtmlFixture(
-      `<!doctype html>
-<main><p data-testid="saved-status">Loading saved tasks</p></main>
+  test.each(["expect_text", "click"] as const)(
+    "preserves cancellation while waiting for %s after reload without recording a verdict",
+    async (action) => {
+      const { cwd, request } = await disposableHtmlFixture(
+        `<!doctype html>
+<main><p data-testid="saved-status">Loading saved tasks</p><button data-testid="never-ready" hidden>Never ready</button></main>
 <script>addEventListener("load", () => fetch("/hydrated-data"));</script>`,
-      [
-        scenarioWithSteps("cancel-text-poll", "wide", [
-          { action: "reload" },
-          {
+        [
+          scenarioWithSteps("cancel-text-poll", "wide", [
+            { action: "reload" },
+            action === "click"
+              ? { action, target: { by: "test_id" as const, value: "never-ready" } }
+              : {
+                  action,
+                  target: { by: "test_id" as const, value: "saved-status" },
+                  contains: "Never arrives",
+                },
+          ]),
+          scenario("compact-not-reached", "compact", {
             action: "expect_text",
             target: { by: "test_id", value: "saved-status" },
             contains: "Never arrives",
-          },
-        ]),
-        scenario("compact-not-reached", "compact", {
-          action: "expect_text",
-          target: { by: "test_id", value: "saved-status" },
-          contains: "Never arrives",
-        }),
-      ],
-    );
-    const controller = new AbortController();
-    const rejection = expect(
-      verify(cwd, request, "cancel-text-poll", controller.signal),
-    ).rejects.toMatchObject({ name: "AbortError" });
-    try {
-      const deadline = Date.now() + 8_000;
-      let requests = 0;
-      while (requests < 2 && Date.now() < deadline) {
-        requests = await readFile(
-          path.join(cwd, ".openfactory", "hydration-requests.json"),
-          "utf8",
-        ).then(Number, () => 0);
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-      expect(requests).toBeGreaterThanOrEqual(2);
-      controller.abort();
-      await rejection;
-      const evidenceRoot = directories.find((directory) =>
-        path.basename(directory).startsWith("openfactory-host-browser-evidence-cancel-text-poll-"),
+          }),
+        ],
       );
-      expect(evidenceRoot).toEqual(expect.any(String));
-      expect(await readdir(evidenceRoot!, { recursive: true })).toEqual([]);
-    } finally {
-      controller.abort();
-      await rejection;
-    }
-  }, 120_000);
+      const controller = new AbortController();
+      const rejection = expect(
+        verify(cwd, request, "cancel-text-poll", controller.signal),
+      ).rejects.toMatchObject({ name: "AbortError" });
+      try {
+        const deadline = Date.now() + 8_000;
+        let requests = 0;
+        while (requests < 2 && Date.now() < deadline) {
+          requests = await readFile(
+            path.join(cwd, ".openfactory", "hydration-requests.json"),
+            "utf8",
+          ).then(Number, () => 0);
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        expect(requests).toBeGreaterThanOrEqual(2);
+        controller.abort();
+        await rejection;
+        const evidenceRoot = directories.find((directory) =>
+          path
+            .basename(directory)
+            .startsWith("openfactory-host-browser-evidence-cancel-text-poll-"),
+        );
+        expect(evidenceRoot).toEqual(expect.any(String));
+        expect(await readdir(evidenceRoot!, { recursive: true })).toEqual([]);
+      } finally {
+        controller.abort();
+        await rejection;
+      }
+    },
+    120_000,
+  );
 
   test("a heading named Hello is unique when main is labelled by that heading", async () => {
     const { cwd, request } = await disposableHtmlFixture(

@@ -42,7 +42,8 @@ import {
 
 class FakeAgent implements HostedAgent {
   nativeCodexGoal = {
-    start: async (input: { goalId: string; objective: string }) => {
+    start: async (input: { goalId: string; objective: string; deferActivation?: boolean }) => {
+      this.host.nativeGoalStarts.push(input);
       this.host.recordSend({
         agentId: this.id,
         text: `/goal ${input.objective}`,
@@ -213,6 +214,7 @@ class FakeAgentHost implements AgentHost {
     text: string;
     messageId: string;
   }> = [];
+  nativeGoalStarts: Array<{ goalId: string; objective: string; deferActivation?: boolean }> = [];
   nativeGoalCompletions: Array<{ agentId: string; goalId: string; objective: string }> = [];
   nativeGoalCompletionError: Error | null = null;
   cancels: string[] = [];
@@ -6711,6 +6713,7 @@ test.each([
     });
     await runner.run(input, new AbortController().signal);
     expect(host.creates[0]?.provider).toBe("codex/gpt-6-luna");
+    expect(host.creates[0]?.outputSchema).toEqual(schema);
     const agent = host.ref(host.sends[0]!.agentId) as FakeAgent;
     agent.snapshot = {
       ...agent.snapshot,
@@ -6760,3 +6763,23 @@ test("an unsupported host cannot turn a structured Checker send into a provider 
   expect(host.sends).toHaveLength(0);
   expect(host.goalSends).toHaveLength(0);
 });
+
+test.each(["station", "app_checker_phase_1", "app_checker_phase_2"] as const)(
+  "only structured Codex Checker startup is deferred (%s)",
+  async (goalScope) => {
+    const host = new FakeAgentHost();
+    await executor(host).run(
+      request({
+        provider: "codex/gpt-6-luna",
+        goalScope,
+        role: goalScope === "station" ? "implementation" : "checking",
+        goal: "Perform the approved station task",
+      }),
+      new AbortController().signal,
+    );
+    expect(host.nativeGoalStarts).toHaveLength(1);
+    expect(host.nativeGoalStarts[0]?.deferActivation).toBe(
+      goalScope === "station" ? undefined : true,
+    );
+  },
+);

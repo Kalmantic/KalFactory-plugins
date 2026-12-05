@@ -63,7 +63,7 @@ export interface AgentSendOptions {
 export interface HostedAgent {
   readonly id: string;
   nativeCodexGoal?: {
-    start(input: { goalId: string; objective: string }): Promise<void>;
+    start(input: { goalId: string; objective: string; deferActivation?: boolean }): Promise<void>;
     complete(input: { goalId: string; objective: string }): Promise<void>;
   };
   managedPi?: {

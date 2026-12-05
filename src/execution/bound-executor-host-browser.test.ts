@@ -900,8 +900,14 @@ describe("BoundExecutor host browser assistance", () => {
   });
 
   test("charges the fresh final Checker to the remaining station deadline", async () => {
-    const times = [0, 0, 250];
+    let elapsed = 0;
     const host = hostService({ status: "passed" });
+    const run = host.service.run;
+    host.service.run = async (request) => {
+      const result = await run(request);
+      elapsed = 250;
+      return result;
+    };
     const { artifacts, bound, inner } = await fixture({
       checkerResults: [
         HOST_REQUEST_RESULT,
@@ -914,7 +920,7 @@ describe("BoundExecutor host browser assistance", () => {
       ],
       host: host.service,
       timeoutMs: 1_000,
-      now: () => times.shift() ?? 250,
+      now: () => elapsed,
     });
 
     await bound.run(checkerRequest(), new AbortController().signal);
@@ -925,13 +931,19 @@ describe("BoundExecutor host browser assistance", () => {
   });
 
   test("does not start a fresh final Checker after the station deadline", async () => {
-    const times = [0, 0, 1_001];
+    let elapsed = 0;
     const host = hostService({ status: "passed" });
+    const run = host.service.run;
+    host.service.run = async (request) => {
+      const result = await run(request);
+      elapsed = 1001;
+      return result;
+    };
     const { artifacts, bound, inner } = await fixture({
       checkerResults: [HOST_REQUEST_RESULT],
       host: host.service,
       timeoutMs: 1_000,
-      now: () => times.shift() ?? 1_001,
+      now: () => elapsed,
     });
 
     const result = await bound.run(checkerRequest(), new AbortController().signal);

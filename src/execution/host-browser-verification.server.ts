@@ -782,14 +782,25 @@ async function executeTargetOperation(
   step: Exclude<HostBrowserStepV1, { action: "reload" | "expect_url_path" }>,
   signal: AbortSignal,
 ): Promise<TargetOperationResult> {
-  const execute = async () => {
+  const execute = async (action = step.action) => {
     throwIfAborted(signal);
     return await page.call<TargetOperationResult>(HOST_BROWSER_TARGET_OPERATION, [
       step.target,
-      step.action,
+      action,
       expectedStepValue(step),
     ]);
   };
+  if (step.action === "click" || step.action === "fill") {
+    // Smooth scrolling and hydration can reveal a control after the previous
+    // step. Poll only the read-only precondition; never replay an action.
+    const ready = await executeTargetOperation(
+      page,
+      { action: "expect_visible", target: step.target },
+      signal,
+    );
+    if (!ready.ok) return ready;
+    return execute();
+  }
   let result = await execute();
   if (!shouldPollReadOnlyExpectation(step.action, result)) return result;
 

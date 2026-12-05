@@ -203,6 +203,7 @@ declare module "@openkals/client" {
     readonly agents: {
       supportsFactoryPiGoals?(): Promise<boolean>;
       supportsFactoryNativeCodexGoals?(): boolean;
+      supportsFactoryCodexDeferredGoals?(): boolean;
       assertPromptOutputSchemaSupport?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentActions["assertPromptOutputSchemaSupport"];
       create(options: {
         prompt?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentCreateOptions["prompt"];

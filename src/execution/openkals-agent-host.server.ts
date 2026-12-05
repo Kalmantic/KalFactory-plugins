@@ -20,7 +20,19 @@ export function createOpenKalsAgentHost(api: openKalsApi): AgentHost {
       ...(api.agents.supportsFactoryNativeCodexGoals?.() === true
         ? {
             nativeCodexGoal: {
-              start: async (input: { goalId: string; objective: string }) => {
+              start: async (input: {
+                goalId: string;
+                objective: string;
+                deferActivation?: boolean;
+              }) => {
+                if (
+                  input.deferActivation &&
+                  api.agents.supportsFactoryCodexDeferredGoals?.() !== true
+                )
+                  throw new StationExecutorError(
+                    "host_update_required",
+                    "Update the host to safely start structured Codex Checker phases.",
+                  );
                 await handle.send(
                   `/openkals_factory_codex_goal_v1 ${JSON.stringify({ operation: "start", ...input })}`,
                   { messageId: `${input.goalId}:goal` },

@@ -7,7 +7,9 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { pathToFileURL, fileURLToPath } from "node:url";
 if (!process.argv.includes("--execute"))
-  throw Error("Use --execute to authorize the capped live Haiku turns.");
+  throw Error("Use --execute to authorize the capped live Checker turns.");
+const provider = process.argv.includes("--luna") ? "codex" : "claude";
+const model = provider === "codex" ? "gpt-6-luna" : "claude-haiku-4-5";
 const plugin = fileURLToPath(new URL("../", import.meta.url));
 const core = path.resolve(plugin, "../Software-Factory-Core");
 const root = await mkdtemp(path.join(tmpdir(), "factory-claude-correction-"));
@@ -52,7 +54,10 @@ await writeFile(
         ["claude", "codex", "pi", "opencode", "omp", "copilot", "agy", "factory-goose"].map((p) => [
           p,
           {
-            enabled: p === "claude",
+            enabled: p === provider,
+            ...(p === provider
+              ? { models: [{ id: model, label: "Pinned cheap Checker", isDefault: true }] }
+              : {}),
             ...(p === "claude"
               ? {
                   command: [claude, "--max-budget-usd", "0.20", "--max-turns", "12"],
@@ -92,12 +97,15 @@ const envelope = (id) =>
       })),
     },
   });
-const binding = "claude/claude-haiku-4-5";
+const binding = `${provider}/${model}`;
 const report = {
   root,
   passed: false,
   model: binding,
-  maximumSessionUsd: 0.2,
+  maximumSessionUsd: provider === "claude" ? 0.2 : null,
+  maximumRunMs: 180000,
+  expensiveModelsAllowed: false,
+  commentDelivered: false,
   production6767Touched: false,
   scope:
     "Real native StationExecutor Phase 1 and same-agent bounded request correction; immutable two-marker fixture, no browser acceptance claimed.",
@@ -120,16 +128,40 @@ try {
   await client.connect();
   const api = createopenKalsApi(client);
   const base = createOpenKalsAgentHost(api);
-  const host = { ...base, recoveryCoordination: undefined };
+  const host = {
+    ...base,
+    recoveryCoordination: undefined,
+    async create(input) {
+      assert.equal(input.provider, binding);
+      const agent = await base.create(input);
+      return {
+        ...agent,
+        async send(text, options) {
+          await agent.send(text, options);
+          if (provider === "codex" && options.messageId === "initial-native-correction") {
+            await agent.send(
+              "Looks like all worked nice. Continue the current independent review and return its required receipt.",
+              {
+                messageId: "checker-conversation",
+                activeTurnBehavior: "steer",
+              },
+            );
+            report.commentDelivered = true;
+          }
+        },
+      };
+    },
+  };
   const executor = createOpenKalsStationExecutor({
     host,
-    capabilities: withBindingCapabilities(loadProviderCapabilities(), { [binding]: "claude" }),
+    capabilities: withBindingCapabilities(loadProviderCapabilities(), { [binding]: provider }),
     health: createProviderHealthTracker({ cooldownMs: 60000 }),
     pool: [binding],
     factoryId: "factory_native_correction",
     cwd,
     maxProviderAttempts: 1,
-    modeIdFor: () => "bypassPermissions",
+    modeIdFor: () => (provider === "codex" ? "auto" : "bypassPermissions"),
+    thinkingOptionIdFor: () => "low",
   });
   const deadline = Date.now() + 180000;
   const task = {
@@ -166,14 +198,15 @@ try {
   // exact identity from that real inventory rather than supplying a synthetic scope.
   const resumed = createOpenKalsStationExecutor({
     host,
-    capabilities: withBindingCapabilities(loadProviderCapabilities(), { [binding]: "claude" }),
+    capabilities: withBindingCapabilities(loadProviderCapabilities(), { [binding]: provider }),
     health: createProviderHealthTracker({ cooldownMs: 60000 }),
     pool: [binding],
     factoryId: "factory_native_correction",
     cwd,
     workspaceId: settled.workspaceId,
     maxProviderAttempts: 1,
-    modeIdFor: () => "bypassPermissions",
+    modeIdFor: () => (provider === "codex" ? "auto" : "bypassPermissions"),
+    thinkingOptionIdFor: () => "low",
   });
   const second = await resumed.run(
     {
@@ -196,15 +229,29 @@ try {
   assert(!second.rawText.includes("marker-old"));
   const agents = await client.fetchAgents({ subscribe: { subscriptionId: "native-correction" } });
   assert.equal(agents.entries.length, 1);
-  for (const { agent } of agents.entries) assert.equal(agent.model, "claude-haiku-4-5");
+  for (const { agent } of agents.entries) assert.equal(agent.model, model);
   const encoded = Buffer.from(first.agentId).toString("base64url");
   const timeline = JSON.parse(
     await readFile(path.join(home, "agent-timelines", "agent-" + encoded + ".json"), "utf8"),
   );
   const goals = timeline.rows.filter(
-    (r) => r.item.type === "user_message" && r.item.text.startsWith("/goal "),
+    (r) =>
+      r.item.type === "user_message" &&
+      (provider === "claude"
+        ? r.item.text.startsWith("/goal ")
+        : r.item.text.startsWith("/openkals_factory_codex_goal_v1 ") &&
+          r.item.text.includes('"operation":"start"')),
   );
-  assert.equal(goals.length, 1);
+  assert.equal(goals.length, provider === "claude" ? 1 : 2);
+  if (provider === "codex") {
+    assert(report.commentDelivered);
+    const comment = timeline.rows.find((r) => r.item.clientMessageId === "checker-conversation");
+    assert(
+      comment?.item.outputSchema,
+      "The comment must be admitted within the existing structured review turn",
+    );
+    assert(!timeline.rows.some((r) => r.item.type === "error"));
+  }
   report.passed = true;
   report.agentId = first.agentId;
   report.nativeGoalSetCount = goals.length;
@@ -212,7 +259,7 @@ try {
   report.firstTarget = "marker-old";
   report.correctedTarget = "marker-new";
   console.log(
-    "Real Haiku corrected both targets in the same agent/generation, with one retained native goal and no goal-command timeout.",
+    `Real ${model} corrected both targets in the same agent/generation; goal handoff and response format passed${report.commentDelivered ? " after an active conversation message" : ""}.`,
   );
 } catch (error) {
   report.error = String(error.stack || error);
@@ -222,7 +269,7 @@ try {
   await client?.close().catch(() => {});
   await daemon?.close().catch(() => {});
   await writeFile(
-    path.join(evidence, "claude-host-correction.json"),
+    path.join(evidence, `${provider}-host-correction.json`),
     JSON.stringify(report, null, 2) + "\n",
   );
 }

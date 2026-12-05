@@ -1480,7 +1480,7 @@ export function createOpenKalsStationExecutor(
           if (goal.scope !== "station") throw new ManagedPiUncertainError();
           let managed: Awaited<ReturnType<typeof createManagedPiAgent>>;
           const create = {
-            ...agentCreateRequest(request, binding, capability, generation, prompt),
+            ...agentCreateRequest(request, binding, capability, generation, prompt, outputSchema),
             systemPrompt: undefined,
             factorySessionGoal: goal,
           };
@@ -1540,7 +1540,14 @@ export function createOpenKalsStationExecutor(
           } else {
             generation = allocateGeneration(request, generation);
             assertAdmission();
-            const create = agentCreateRequest(request, binding, capability, generation, prompt);
+            const create = agentCreateRequest(
+              request,
+              binding,
+              capability,
+              generation,
+              prompt,
+              outputSchema,
+            );
             const lease = registerRecoveryOwner(create, attempted.length);
             if (lease) {
               leases.add(lease);
@@ -1882,6 +1889,7 @@ export function createOpenKalsStationExecutor(
                   await agent.nativeCodexGoal.start({
                     goalId: messageId,
                     objective: goalCommand.slice(6),
+                    ...(outputSchema ? { deferActivation: true } : {}),
                   });
                 } else {
                   latestMessageId = goalMessageId;
@@ -2772,6 +2780,7 @@ export function createOpenKalsStationExecutor(
     capability: ProviderCapability,
     generation: number,
     initialPrompt: string,
+    phaseOutputSchema?: Record<string, unknown>,
   ): AgentCreateRequest {
     const cwd = request.cwd ?? options.cwd;
     // Native Claude and Codex goals can start work before the ordinary task
@@ -2819,7 +2828,10 @@ export function createOpenKalsStationExecutor(
       openkalsTools: "none",
       ...(capability.structuredOutput === "native"
         ? {
+            // Native goals can start a turn before the ordinary task send.
+            // The creation schema must already match that exact Checker phase.
             outputSchema:
+              phaseOutputSchema ??
               stationContractOutputSchema(request.sourceRole ?? request.role ?? "") ??
               request.outputSchema,
           }
