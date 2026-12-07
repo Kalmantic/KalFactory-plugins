@@ -1,13 +1,13 @@
 # Open Factory AI
 
-**KalFactory Plugins — Software Factory by Open Factory AI**
+**KalFactory Plugins — by Open Factory AI**
 
 Learn more at [openfactoryai.co](https://openfactoryai.co).
 
 **Give coding agents a plan, a team, acceptance criteria and independent review.**
 
 This repository provides Factory and PR workflows, AI CoWorkers and playbooks
-for [Software Factory Core](https://github.com/Kalmantic/KalFactory-core).
+for [KalFactory Core](https://github.com/Kalmantic/KalFactory-core).
 Core runs the agents and clients; this plugin organizes the work around them.
 
 ## How we approach the work

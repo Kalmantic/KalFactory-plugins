@@ -63,7 +63,7 @@ describe("factory diagnostics package", () => {
         factoryId: "factory_0123456789abcdef",
         collectedAt: "2026-09-16T17:00:00.000Z",
       }),
-    ).toBe("open-Factory-diagnostics-factory_01234567-2026-09-16T17-00-00-000Z.zip");
+    ).toBe("KalFactory-diagnostics-factory_01234567-2026-09-16T17-00-00-000Z.zip");
   });
 
   test("failure summary names Chrome miss, host receipt findings, and review loops", () => {

@@ -144,7 +144,7 @@ export function factoryDiagnosticsZipFileName(input: {
     input.factoryId === "planning"
       ? "planning"
       : (safeFactoryId(input.factoryId) ?? "unknown").slice(0, 16);
-  return `open-Factory-diagnostics-${factory}-${stamp}.zip`;
+  return `KalFactory-diagnostics-${factory}-${stamp}.zip`;
 }
 
 export function buildFactoryDiagnosticsEntries(input: {

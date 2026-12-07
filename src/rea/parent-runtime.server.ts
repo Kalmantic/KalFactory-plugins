@@ -78,7 +78,7 @@ export interface ParentBridgeConstruction {
     pendingFD(): number;
   };
 }
-const PRODUCT = "open-Factory",
+const PRODUCT = "KalFactory",
   TEAM = "W9YFTLP24W",
   IDENTIFIER = "app.openfactory.desktop";
 const REQUIREMENT = `anchor apple generic and certificate leaf[subject.OU] = "${TEAM}" and identifier "${IDENTIFIER}"`;
@@ -497,12 +497,12 @@ export function createParentRuntimeBridge(
     helper = location.nodeExecPath;
     root = path.dirname(path.dirname(resources));
     assert(
-      path.basename(root) === "open-Factory.app" &&
+      path.basename(root) === "KalFactory.app" &&
         resources === path.join(root, "Contents/Resources") &&
         helper ===
           path.join(
             root,
-            "Contents/Frameworks/open-Factory Helper.app/Contents/MacOS/open-Factory Helper",
+            "Contents/Frameworks/KalFactory Helper.app/Contents/MacOS/KalFactory Helper",
           ),
     );
     for (const file of [input.host.home, input.jobRoot, root, resources])

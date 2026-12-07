@@ -24,7 +24,7 @@ function setup(
   } = {},
 ) {
   const base = fixture(),
-    root = "/Applications/open-Factory.app",
+    root = "/Applications/KalFactory.app",
     resources = root + "/Contents/Resources";
   const host = {
     serverId: "actual-server",
@@ -34,13 +34,13 @@ function setup(
     packagedRuntime: {
       resourcesPath: resources,
       nodeExecPath:
-        root + "/Contents/Frameworks/open-Factory Helper.app/Contents/MacOS/open-Factory Helper",
+        root + "/Contents/Frameworks/KalFactory Helper.app/Contents/MacOS/KalFactory Helper",
     },
   };
   const owner = { installId: host.pluginId, hostId: host.serverId, workspaceId: "owned-workspace" };
   const buildBytes = Buffer.from(
     JSON.stringify({
-      productName: "open-Factory",
+      productName: "KalFactory",
       teamId: "W9YFTLP24W",
       parentBootstrapPolicy: "owned-root1-plus-parent39-v1",
     }),
@@ -429,7 +429,7 @@ test("bootstrap requirement is literal source, retains strict Apple Team and ide
       "--deep",
       "--strict",
       '--test-requirement==anchor apple generic and certificate leaf[subject.OU] = "W9YFTLP24W" and identifier "app.openfactory.desktop"',
-      "/Applications/open-Factory.app",
+      "/Applications/KalFactory.app",
     ],
   });
   expect((await f.bridge.join(91000)).joined).toBe(true);
