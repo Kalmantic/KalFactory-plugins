@@ -23,7 +23,7 @@ jobs:
       - name: Checkout plugin
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          path: Software-Factory-Plugins
+          path: KalFactory-plugins
           persist-credentials: false
 
       - name: Setup Node
@@ -72,9 +72,9 @@ jobs:
           test "$revoke_status" = 204
 
       - name: Install plugin dependencies
-        working-directory: Software-Factory-Plugins
+        working-directory: KalFactory-plugins
         run: npm ci --no-audit --no-fund
 
       - name: Check the design docs against the code they cite
-        working-directory: Software-Factory-Plugins
+        working-directory: KalFactory-plugins
         run: npx vitest run src/factory-docs-reference.test.ts

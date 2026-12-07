@@ -6,7 +6,7 @@ import {
   render,
   screen,
   within,
-} from "../../Software-Factory-Core/node_modules/@testing-library/react";
+} from "../../KalFactory-core/node_modules/@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FactoryPlanSchema, StationAssignmentSchema } from "./contracts.shared";
 import { OutputPane, VerificationPane } from "./factory-panes.client";

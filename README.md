@@ -1,13 +1,13 @@
 # Open Factory AI
 
-**Software Factory Plugins**
+**KalFactory Plugins — Software Factory by Open Factory AI**
 
 Learn more at [openfactoryai.co](https://openfactoryai.co).
 
 **Give coding agents a plan, a team, acceptance criteria and independent review.**
 
 This repository provides Factory and PR workflows, AI CoWorkers and playbooks
-for [Software Factory Core](https://github.com/Kalmantic/Software-Factory-Core).
+for [Software Factory Core](https://github.com/Kalmantic/KalFactory-core).
 Core runs the agents and clients; this plugin organizes the work around them.
 
 ## How we approach the work
@@ -45,18 +45,18 @@ below; the plugin's local dependencies refer to the Core checkout.
 ```sh
 mkdir software-factory
 cd software-factory
-git clone https://github.com/Kalmantic/Software-Factory-Core.git
-git clone https://github.com/Kalmantic/Software-Factory-Plugins.git
+git clone https://github.com/Kalmantic/KalFactory-core.git
+git clone https://github.com/Kalmantic/KalFactory-plugins.git
 
-cd Software-Factory-Core
+cd KalFactory-core
 npm ci
 npm run build:server
 npm run build:app-deps
 
-cd ../Software-Factory-Plugins
+cd ../KalFactory-plugins
 npm ci
 
-cd ../Software-Factory-Core
+cd ../KalFactory-core
 npm run dev:desktop
 ```
 
@@ -65,12 +65,12 @@ Desktop development discovers and seeds this sibling plugin. Its runtime ID is
 and install it from the Core checkout:
 
 ```sh
-npm run cli -- plugin install ../Software-Factory-Plugins
+npm run cli -- plugin install ../KalFactory-plugins
 npm run cli -- plugin ls
 ```
 
-See [Core's installation and browser instructions](https://github.com/Kalmantic/Software-Factory-Core#install-and-run-from-source)
-and [plugin configuration](https://github.com/Kalmantic/Software-Factory-Core/blob/main/docs/plugins.md).
+See [Core's installation and browser instructions](https://github.com/Kalmantic/KalFactory-core#install-and-run-from-source)
+and [plugin configuration](https://github.com/Kalmantic/KalFactory-core/blob/main/docs/plugins.md).
 Plugins execute as trusted local code.
 
 ## Build something with Factory
@@ -89,9 +89,10 @@ Example goal:
 > Build a small inventory app. Add and update stock, flag low inventory and keep
 > records after a reload. Verify these journeys in desktop and compact layouts.
 
-Use **Stop** when the run should end. Recovery has bounded attempts; when a run
-needs a linked repair, review and approve that repair rather than treating the
-earlier finding as resolved. Read [Working with Factory](docs/working-with-factory.md).
+Use **Stop** when the run should end. Factory runs until independently verified
+completion by default, retaining model pins and completed work. Explicit limits
+and user pauses still apply. When a run needs a linked repair, review and approve
+that repair rather than treating the earlier finding as resolved. Read [Working with Factory](docs/working-with-factory.md).
 
 ## Work through a PR
 
@@ -110,7 +111,7 @@ managed by the host's agent tooling.
 
 Ordinary agent conversations remain available in **Agent** mode. Agents and
 AI CoWorkers can also be paired for review, opinions or shared context; see
-[pairing](https://github.com/Kalmantic/Software-Factory-Core/blob/main/docs/pair-split.md).
+[pairing](https://github.com/Kalmantic/KalFactory-core/blob/main/docs/pair-split.md).
 
 ## Add a reusable coworker
 
@@ -119,21 +120,21 @@ Set its instructions, checklist, expected documents, reference files and save
 folder. Then use **Factory → Add tab → AI CoWorker**, select that role/name and
 give it a task. Keep its conversation open while checking progress and documents.
 
-See [AI CoWorkers](https://github.com/Kalmantic/Software-Factory-Core/blob/main/docs/ai-coworkers.md).
-Firebase login, device pairing and multiplayer identity/steering are implemented
-in Core; follow its [Firebase setup guide](https://github.com/Kalmantic/Software-Factory-Core/blob/main/docs/firebase-setup.md)
-when operating your own account-enabled deployment.
+See [AI CoWorkers](https://github.com/Kalmantic/KalFactory-core/blob/main/docs/ai-coworkers.md).
+Device pairing and multiplayer steering are implemented in Core. Desktop local
+control requires no Firebase login; remote viewers and steering follow the
+host's [approval rules](https://github.com/Kalmantic/KalFactory-core/blob/main/docs/multiplayer.md).
 
 ## Related repositories and integrations
 
-| Component                                     | Where to get it                                                                                                            |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Host, clients, agent providers and plugin SDK | [Software-Factory-Core](https://github.com/Kalmantic/Software-Factory-Core)                                                |
-| Factory, PR, coworkers and playbooks          | This repository                                                                                                            |
-| Linear issue attachments                      | [Bundled in Core](https://github.com/Kalmantic/Software-Factory-Core/tree/main/plugins/linear)                             |
-| Custom local plugins                          | [Core's SDK guide and examples](https://github.com/Kalmantic/Software-Factory-Core/blob/main/public-docs/plugins/index.md) |
+| Component                                     | Where to get it                                                                                                      |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Host, clients, agent providers and plugin SDK | [KalFactory-core](https://github.com/Kalmantic/KalFactory-core)                                                      |
+| Factory, PR, coworkers and playbooks          | This repository                                                                                                      |
+| Linear issue attachments                      | [Bundled in Core](https://github.com/Kalmantic/KalFactory-core/tree/main/plugins/linear)                             |
+| Custom local plugins                          | [Core's SDK guide and examples](https://github.com/Kalmantic/KalFactory-core/blob/main/public-docs/plugins/index.md) |
 
-[Software-Factory-Inspector](https://github.com/Kalmantic/Software-Factory-Inspector) provides the MIT-licensed Bottleneck Inspector plugin and its local analysis engine.
+[KalFactory-inspector](https://github.com/Kalmantic/KalFactory-inspector) provides the MIT-licensed Bottleneck Inspector plugin and its local analysis engine.
 
 ## Develop and contribute
 

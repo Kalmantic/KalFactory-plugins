@@ -18,11 +18,11 @@ import { promisify } from "node:util";
 import type {
   openKalsAgent,
   openKalsProviderSnapshotResult,
-} from "../../Software-Factory-Core/packages/client/src/index";
+} from "../../KalFactory-core/packages/client/src/index";
 import type {
   FetchAgentResult,
   FetchAgentsEntry,
-} from "../../Software-Factory-Core/packages/client/src/daemon-client";
+} from "../../KalFactory-core/packages/client/src/daemon-client";
 import { resolveOpenkalsHostCheckout } from "../src/openkals-checkout-path";
 import { applyRolePromptsToTemplate } from "../src/templates/role-prompts.shared";
 import { templateDigest } from "../src/templates/store.server";

@@ -44,8 +44,8 @@ const PROJECT_ARTIFACTS = new Set(["docs/verification.md", "docs/handoff.md"]);
 const IDENTIFIER = /`([A-Za-z_][A-Za-z0-9_]*)`/g;
 
 function resolveReference(reference: string): string | null {
-  if (reference.startsWith("Software-Factory-Plugins/")) {
-    return path.join(pluginRoot, reference.slice("Software-Factory-Plugins/".length));
+  if (reference.startsWith("KalFactory-plugins/")) {
+    return path.join(pluginRoot, reference.slice("KalFactory-plugins/".length));
   }
   if (reference.startsWith("openKals/")) {
     return hostRoot ? path.join(hostRoot, reference.slice("openKals/".length)) : null;

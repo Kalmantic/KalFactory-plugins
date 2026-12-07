@@ -287,7 +287,7 @@ test("a second process cannot append while a Factory journal transaction is in f
     expectedRevision: delivered.revision,
   };
   const script = `import {createFactoryService} from './src/factory-service.server.ts'; import {writeSnapshotAtomic} from './src/recovery/local-fs.server.ts'; import {writeFile,access} from 'node:fs/promises'; const p=JSON.parse(process.env.FACTORY_LOCK_TEST); (async()=>{const s=createFactoryService({cwd:p.cwd,gitCommonDir:p.gitCommonDir,holderId:'child-process',writeSnapshot:async(root,snapshot)=>{await writeFile(p.ready,'ready'); if(p.crash) process.kill(process.pid,'SIGKILL'); for(;;){try{await access(p.release);break}catch{await new Promise(r=>setTimeout(r,20))}} await writeSnapshotAtomic(root,snapshot)}}); await s.reserveLinkedReview(p.factoryId,p.command,'project_test'); await s.shutdown();})().catch(e=>{console.error(e);process.exitCode=1});`;
-  const child = spawn("../Software-Factory-Core/node_modules/.bin/tsx", ["-e", script], {
+  const child = spawn("../KalFactory-core/node_modules/.bin/tsx", ["-e", script], {
     cwd: process.cwd(),
     env: {
       ...process.env,
@@ -344,7 +344,7 @@ test("a second process cannot append while a Factory journal transaction is in f
     await competing.shutdown();
     const crashReady = path.join(cwd, "test-crash-ready");
     const crashCommand = { ...command, id: "cross-process-crash" };
-    const crashing = spawn("../Software-Factory-Core/node_modules/.bin/tsx", ["-e", script], {
+    const crashing = spawn("../KalFactory-core/node_modules/.bin/tsx", ["-e", script], {
       cwd: process.cwd(),
       env: {
         ...process.env,

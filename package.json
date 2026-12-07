@@ -5,24 +5,24 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Kalmantic/Software-Factory-Plugins.git"
+    "url": "https://github.com/Kalmantic/KalFactory-plugins.git"
   },
   "type": "module",
   "scripts": {
-    "format": "../Software-Factory-Core/node_modules/.bin/oxfmt",
-    "format:check": "../Software-Factory-Core/node_modules/.bin/oxfmt --check",
-    "lint": "../Software-Factory-Core/node_modules/.bin/oxlint",
+    "format": "../KalFactory-core/node_modules/.bin/oxfmt",
+    "format:check": "../KalFactory-core/node_modules/.bin/oxfmt --check",
+    "lint": "../KalFactory-core/node_modules/.bin/oxlint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && vitest run --config vitest.factory-pr-launcher.config.ts",
     "test:client": "vitest run --config vitest.factory-pr-launcher.config.ts",
     "test:inspector-lifecycle": "node --test src/factory-aida-session.browser.test.mjs",
     "test:inspector-pane": "node --test src/factory-aida-pane.browser.test.mjs",
     "test:inspector": "npm run test:inspector-lifecycle && npm run test:inspector-pane",
-    "proof:pi-goose-public": "../Software-Factory-Core/node_modules/.bin/tsx scripts/pi-goose-public-factory-proof.ts",
+    "proof:pi-goose-public": "../KalFactory-core/node_modules/.bin/tsx scripts/pi-goose-public-factory-proof.ts",
     "build:documents": "node scripts/build-coworker-parser.mjs",
-    "proof:claude-host-correction": "../Software-Factory-Core/node_modules/.bin/tsx scripts/claude-host-correction-proof.mjs --execute",
-    "proof:codex-checker": "../Software-Factory-Core/node_modules/.bin/tsx scripts/claude-host-correction-proof.mjs --execute --luna",
-    "proof:checker-browser": "../Software-Factory-Core/node_modules/.bin/tsx scripts/checker-browser-proof.mjs --execute"
+    "proof:claude-host-correction": "../KalFactory-core/node_modules/.bin/tsx scripts/claude-host-correction-proof.mjs --execute",
+    "proof:codex-checker": "../KalFactory-core/node_modules/.bin/tsx scripts/claude-host-correction-proof.mjs --execute --luna",
+    "proof:checker-browser": "../KalFactory-core/node_modules/.bin/tsx scripts/checker-browser-proof.mjs --execute"
   },
   "dependencies": {
     "@bytemd/plugin-gfm": "^1.22.0",
@@ -31,21 +31,21 @@
     "fflate": "0.8.3",
     "pdf-lib": "1.17.1",
     "saxes": "6.0.0",
-    "yaml": "file:../Software-Factory-Core/node_modules/yaml"
+    "yaml": "file:../KalFactory-core/node_modules/yaml"
   },
   "devDependencies": {
-    "@openkals/client": "file:../Software-Factory-Core/packages/client",
-    "@openkals/plugin": "file:../Software-Factory-Core/packages/plugin",
-    "@tanstack/react-query": "file:../Software-Factory-Core/node_modules/@tanstack/react-query",
-    "@types/node": "file:../Software-Factory-Core/node_modules/@types/node",
-    "@types/react": "file:../Software-Factory-Core/node_modules/@types/react",
-    "@types/ws": "file:../Software-Factory-Core/node_modules/@types/ws",
-    "esbuild": "file:../Software-Factory-Core/node_modules/esbuild",
-    "react": "file:../Software-Factory-Core/node_modules/react",
-    "react-native": "file:../Software-Factory-Core/node_modules/react-native",
-    "typescript": "file:../Software-Factory-Core/node_modules/typescript",
-    "vitest": "file:../Software-Factory-Core/node_modules/vitest",
-    "ws": "file:../Software-Factory-Core/node_modules/ws",
-    "zod": "file:../Software-Factory-Core/node_modules/zod"
+    "@openkals/client": "file:../KalFactory-core/packages/client",
+    "@openkals/plugin": "file:../KalFactory-core/packages/plugin",
+    "@tanstack/react-query": "file:../KalFactory-core/node_modules/@tanstack/react-query",
+    "@types/node": "file:../KalFactory-core/node_modules/@types/node",
+    "@types/react": "file:../KalFactory-core/node_modules/@types/react",
+    "@types/ws": "file:../KalFactory-core/node_modules/@types/ws",
+    "esbuild": "file:../KalFactory-core/node_modules/esbuild",
+    "react": "file:../KalFactory-core/node_modules/react",
+    "react-native": "file:../KalFactory-core/node_modules/react-native",
+    "typescript": "file:../KalFactory-core/node_modules/typescript",
+    "vitest": "file:../KalFactory-core/node_modules/vitest",
+    "ws": "file:../KalFactory-core/node_modules/ws",
+    "zod": "file:../KalFactory-core/node_modules/zod"
   }
 }

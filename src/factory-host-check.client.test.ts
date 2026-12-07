@@ -6,7 +6,7 @@ import {
   fireEvent,
   render,
   screen,
-} from "../../Software-Factory-Core/node_modules/@testing-library/react";
+} from "../../KalFactory-core/node_modules/@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { FactoryHostCheck } from "./factory-host-check.client";
 import type { FloorStyles } from "./factory-floor-kit.client";

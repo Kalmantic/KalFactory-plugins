@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const pluginRoot = fileURLToPath(new URL("../", import.meta.url));
-const suffix = path.basename(pluginRoot).replace(/^Software-Factory-Plugins/, "");
+const suffix = path.basename(pluginRoot).replace(/^KalFactory-plugins/, "");
 const hostRoot =
   process.env.OPENKALS_ROOT ?? path.join(path.dirname(pluginRoot), `openKals${suffix}`);
 const require = createRequire(path.join(hostRoot, "package.json"));

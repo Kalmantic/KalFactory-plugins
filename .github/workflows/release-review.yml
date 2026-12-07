@@ -23,7 +23,7 @@ jobs:
       - name: Checkout plugin
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          path: Software-Factory-Plugins
+          path: KalFactory-plugins
           fetch-depth: 0
           persist-credentials: false
 
@@ -33,7 +33,7 @@ jobs:
           node-version: "22"
 
       - name: Guard plugin source
-        working-directory: Software-Factory-Plugins
+        working-directory: KalFactory-plugins
         run: |
           set -euo pipefail
           trusted_source=21728e3d2cad2e4cdd7cf0a818af341ebe30d58f
@@ -107,31 +107,31 @@ jobs:
           npm run build:plugin
 
       - name: Install plugin dependencies
-        working-directory: Software-Factory-Plugins
+        working-directory: KalFactory-plugins
         run: npm ci --no-audit --no-fund
 
       - name: Verify release-review contract
-        working-directory: Software-Factory-Plugins
+        working-directory: KalFactory-plugins
         run: node scripts/release-review.test.mjs
 
       - name: Check plugin formatting
-        working-directory: Software-Factory-Plugins
+        working-directory: KalFactory-plugins
         run: npm run format:check
 
       - name: Lint plugin
-        working-directory: Software-Factory-Plugins
+        working-directory: KalFactory-plugins
         run: npm run lint
 
       - name: Typecheck plugin
-        working-directory: Software-Factory-Plugins
+        working-directory: KalFactory-plugins
         run: npm run typecheck
 
       - name: Test plugin
-        working-directory: Software-Factory-Plugins
+        working-directory: KalFactory-plugins
         run: npm test -- --maxWorkers=1 --no-file-parallelism
 
       - name: Verify clean worktrees
         run: |
           set -euo pipefail
           git -C openKals diff --exit-code
-          git -C Software-Factory-Plugins diff --exit-code
+          git -C KalFactory-plugins diff --exit-code

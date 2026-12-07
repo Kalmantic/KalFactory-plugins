@@ -6,7 +6,7 @@ import {
   render,
   screen,
   waitFor,
-} from "../../../Software-Factory-Core/node_modules/@testing-library/react";
+} from "../../../KalFactory-core/node_modules/@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { PluginWorkspacePanelProps } from "@openkals/plugin";
 import { APP_MAKER_CHECKER_TEMPLATE } from "../templates/catalog.shared";

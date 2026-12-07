@@ -2,9 +2,9 @@ import { describe, expect, test } from "vitest";
 import { resolveOpenkalsHostCheckout } from "./openkals-checkout-path";
 
 const overlay = "local-dirty-overlay-20260909";
-const pairedHost = "/Users/k/work/Software-Factory-Core-0791-local-e2e";
-const pairedPlugin = "/Users/k/work/Software-Factory-Plugins-0791-local-e2e";
-const canonicalHost = "/Users/k/work/Software-Factory-Core";
+const pairedHost = "/Users/k/work/KalFactory-core-0791-local-e2e";
+const pairedPlugin = "/Users/k/work/KalFactory-plugins-0791-local-e2e";
+const canonicalHost = "/Users/k/work/KalFactory-core";
 
 describe("plugin host checkout pairing", () => {
   test("points Factory tests at the paired host instead of a parked overlay", () => {
@@ -27,7 +27,7 @@ describe("plugin host checkout pairing", () => {
 
   test("keeps OPENKALS_ROOT as an explicit override", () => {
     expect(
-      resolveOpenkalsHostCheckout(pairedPlugin, { OPENKALS_ROOT: "/opt/Software-Factory-Core" }),
-    ).toBe("/opt/Software-Factory-Core");
+      resolveOpenkalsHostCheckout(pairedPlugin, { OPENKALS_ROOT: "/opt/KalFactory-core" }),
+    ).toBe("/opt/KalFactory-core");
   });
 });

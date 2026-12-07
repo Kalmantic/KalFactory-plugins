@@ -11,7 +11,7 @@ if (!process.argv.includes("--execute"))
 const provider = process.argv.includes("--luna") ? "codex" : "claude";
 const model = provider === "codex" ? "gpt-6-luna" : "claude-haiku-4-5";
 const plugin = fileURLToPath(new URL("../", import.meta.url));
-const core = path.resolve(plugin, "../Software-Factory-Core");
+const core = path.resolve(plugin, "../KalFactory-core");
 const root = await mkdtemp(path.join(tmpdir(), "factory-claude-correction-"));
 const home = path.join(root, "home"),
   cwd = path.join(root, "project");

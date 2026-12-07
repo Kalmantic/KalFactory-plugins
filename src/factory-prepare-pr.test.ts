@@ -202,7 +202,7 @@ describe("listGithubPrProjects", () => {
 
 describe("shortProjectPath", () => {
   test("keeps the last two path segments", () => {
-    expect(shortProjectPath("/Users/k/work/Software-Factory-Core")).toBe("work/openKals");
+    expect(shortProjectPath("/Users/k/work/KalFactory-core")).toBe("work/openKals");
     expect(shortProjectPath("/src/app")).toBe("/src/app");
     expect(githubProjectLabel({ owner: "acme", repo: "app" })).toBe("acme/app");
   });

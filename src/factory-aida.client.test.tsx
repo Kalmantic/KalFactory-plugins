@@ -6,7 +6,7 @@ import {
   render,
   screen,
   within,
-} from "../../Software-Factory-Core/node_modules/@testing-library/react";
+} from "../../KalFactory-core/node_modules/@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { PluginRepoInsightsResult, PluginTheme } from "@openkals/plugin";
 import { FactoryAidaPane } from "./factory-aida.client";

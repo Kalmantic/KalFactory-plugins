@@ -49,7 +49,7 @@ assert.equal(count(new RegExp("actions/checkout@" + checkoutSha, "g")), 2);
 assert.match(workflow, new RegExp("actions/setup-node@" + setupNodeSha));
 assert.match(
   workflow,
-  /path: Software-Factory-Plugins\n          fetch-depth: 0\n          persist-credentials: false/,
+  /path: KalFactory-plugins\n          fetch-depth: 0\n          persist-credentials: false/,
 );
 assert.match(workflow, new RegExp("trusted_source=" + pluginSha));
 assert(workflow.includes('git merge-base --is-ancestor "$trusted_source" HEAD'));
@@ -225,7 +225,7 @@ assert.match(workflow, /npm run lint/);
 assert.match(workflow, /npm run typecheck/);
 assert.match(workflow, /npm test -- --maxWorkers=1 --no-file-parallelism/);
 assert.match(workflow, /git -C openKals diff --exit-code/);
-assert.match(workflow, /git -C Software-Factory-Plugins diff --exit-code/);
+assert.match(workflow, /git -C KalFactory-plugins diff --exit-code/);
 assert.doesNotMatch(
   workflow,
   /OPENKALS_READONLY_DEPLOY_KEY|ssh-keyscan|ssh-key:|id-token:|workflow_dispatch|pull_request|permission-contents: write|contents: write/,

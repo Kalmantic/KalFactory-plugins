@@ -6,7 +6,7 @@ import {
   fireEvent,
   render,
   screen,
-} from "../../../Software-Factory-Core/node_modules/@testing-library/react";
+} from "../../../KalFactory-core/node_modules/@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { PluginTheme } from "@openkals/plugin";
 import {

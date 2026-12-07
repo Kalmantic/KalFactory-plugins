@@ -7,7 +7,7 @@ import {
   render,
   screen,
   waitFor,
-} from "../../Software-Factory-Core/node_modules/@testing-library/react";
+} from "../../KalFactory-core/node_modules/@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FactoryWorkspacePanel } from "./factory-ui.client";
 import type { PluginWorkspacePanelProps } from "@openkals/plugin";

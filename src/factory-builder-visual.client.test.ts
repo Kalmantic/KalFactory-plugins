@@ -1,10 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import {
-  cleanup,
-  render,
-  screen,
-} from "../../Software-Factory-Core/node_modules/@testing-library/react";
+import { cleanup, render, screen } from "../../KalFactory-core/node_modules/@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FactoryBuilder } from "./factory-builder.client";
 import { factoryPanelPrimaryActionTone } from "./factory-visual-signals.shared";

@@ -150,7 +150,7 @@ budget intent. Those legacy automatic ceilings no longer block a resumed run;
 completed station records and immutable approved contracts remain unchanged.
 Native goal token/spend budgets and separately captured user constraints remain
 authoritative. The shared owner contract is in
-[agent lifecycle](../../Software-Factory-Core/docs/agent-lifecycle.md#quota-recovery).
+[agent lifecycle](../../KalFactory-core/docs/agent-lifecycle.md#quota-recovery).
 
 Keep connection, browser readiness and shutdown timeouts bounded so a hung
 operation can be diagnosed. A timeout is an operation failure, not permission

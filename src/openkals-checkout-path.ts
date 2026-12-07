@@ -2,8 +2,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-export const HOST_CHECKOUT_NAME = "Software-Factory-Core";
-export const PLUGIN_CHECKOUT_NAME = "Software-Factory-Plugins";
+export const HOST_CHECKOUT_NAME = "KalFactory-core";
+export const PLUGIN_CHECKOUT_NAME = "KalFactory-plugins";
 export const PARKED_OVERLAY_BRANCH_PATTERN = /^local-dirty-overlay/;
 
 export interface CheckoutLookup {

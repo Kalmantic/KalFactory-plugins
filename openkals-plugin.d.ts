@@ -57,7 +57,7 @@ declare module "@openkals/client" {
     };
     send(
       text: string,
-      options?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentSendOptions,
+      options?: import("../KalFactory-core/packages/client/src/index").openKalsAgentSendOptions,
     ): Promise<void>;
     waitForFinish(timeoutMs?: number): Promise<{
       status: "idle" | "error" | "permission" | "timeout";
@@ -70,14 +70,14 @@ declare module "@openkals/client" {
     recoverQuota?(input: {
       expectedMessageId: string;
     }): Promise<
-      import("../Software-Factory-Core/packages/protocol/src/messages").AgentOwnerRecoverQuotaResult
+      import("../KalFactory-core/packages/protocol/src/messages").AgentOwnerRecoverQuotaResult
     >;
-    inspectRecoveryHandoff?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentHandle["inspectRecoveryHandoff"];
-    inspectRecoveryTurnResult?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentHandle["inspectRecoveryTurnResult"];
-    inspectRetainedRecoveryTurn?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentHandle["inspectRetainedRecoveryTurn"];
-    inspectRecoveryGoalSettlement?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentHandle["inspectRecoveryGoalSettlement"];
-    completeRecoveryGoal?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentHandle["completeRecoveryGoal"];
-    reconcileRecoveryResult?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentHandle["reconcileRecoveryResult"];
+    inspectRecoveryHandoff?: import("../KalFactory-core/packages/client/src/index").openKalsAgentHandle["inspectRecoveryHandoff"];
+    inspectRecoveryTurnResult?: import("../KalFactory-core/packages/client/src/index").openKalsAgentHandle["inspectRecoveryTurnResult"];
+    inspectRetainedRecoveryTurn?: import("../KalFactory-core/packages/client/src/index").openKalsAgentHandle["inspectRetainedRecoveryTurn"];
+    inspectRecoveryGoalSettlement?: import("../KalFactory-core/packages/client/src/index").openKalsAgentHandle["inspectRecoveryGoalSettlement"];
+    completeRecoveryGoal?: import("../KalFactory-core/packages/client/src/index").openKalsAgentHandle["completeRecoveryGoal"];
+    reconcileRecoveryResult?: import("../KalFactory-core/packages/client/src/index").openKalsAgentHandle["reconcileRecoveryResult"];
     retire?(input: {
       expectedMessageId: string;
       expectedProvider: string;
@@ -98,8 +98,8 @@ declare module "@openkals/client" {
     model?: string | null;
     title?: string | null;
     attentionReason?: "finished" | "error" | "permission" | null;
-    lastError?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgent["lastError"];
-    persistence?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgent["persistence"];
+    lastError?: import("../KalFactory-core/packages/client/src/index").openKalsAgent["lastError"];
+    persistence?: import("../KalFactory-core/packages/client/src/index").openKalsAgent["persistence"];
     archivedAt?: string | null;
     providerUnavailable?: boolean;
     cwd?: string | null;
@@ -167,7 +167,7 @@ declare module "@openkals/client" {
     readonly workspaces: {
       ref?(workspace: string): openKalsWorkspaceHandle;
       create(options: {
-        requestId?: import("../Software-Factory-Core/packages/client/src/index").openKalsWorkspaceCreateOptions["requestId"];
+        requestId?: import("../KalFactory-core/packages/client/src/index").openKalsWorkspaceCreateOptions["requestId"];
         title?: string;
         source:
           | { kind: "directory"; path: string }
@@ -204,11 +204,11 @@ declare module "@openkals/client" {
       supportsFactoryPiGoals?(): Promise<boolean>;
       supportsFactoryNativeCodexGoals?(): boolean;
       supportsFactoryCodexDeferredGoals?(): boolean;
-      assertPromptOutputSchemaSupport?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentActions["assertPromptOutputSchemaSupport"];
+      assertPromptOutputSchemaSupport?: import("../KalFactory-core/packages/client/src/index").openKalsAgentActions["assertPromptOutputSchemaSupport"];
       create(options: {
-        prompt?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentCreateOptions["prompt"];
-        clientMessageId?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentCreateOptions["clientMessageId"];
-        requestId?: import("../Software-Factory-Core/packages/client/src/index").openKalsAgentCreateOptions["requestId"];
+        prompt?: import("../KalFactory-core/packages/client/src/index").openKalsAgentCreateOptions["prompt"];
+        clientMessageId?: import("../KalFactory-core/packages/client/src/index").openKalsAgentCreateOptions["clientMessageId"];
+        requestId?: import("../KalFactory-core/packages/client/src/index").openKalsAgentCreateOptions["requestId"];
         config: {
           provider: string;
           modeId?: string;
@@ -477,27 +477,27 @@ declare module "@openkals/plugin" {
   }
 
   export type PluginDocument =
-    import("../Software-Factory-Core/packages/plugin/src/contracts").PluginDocument;
+    import("../KalFactory-core/packages/plugin/src/contracts").PluginDocument;
   export interface PluginHost {
-    setPanelContext?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["setPanelContext"];
+    setPanelContext?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["setPanelContext"];
     supportsCoworkerRuns?: boolean;
-    IconButton?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["IconButton"];
-    copyWorkspacePanelLink?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["copyWorkspacePanelLink"];
-    openPairPicker?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["openPairPicker"];
-    DocumentPreview?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["DocumentPreview"];
-    downloadDocument?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["downloadDocument"];
-    copyWorkspaceFileLink?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["copyWorkspaceFileLink"];
+    IconButton?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["IconButton"];
+    copyWorkspacePanelLink?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["copyWorkspacePanelLink"];
+    openPairPicker?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["openPairPicker"];
+    DocumentPreview?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["DocumentPreview"];
+    downloadDocument?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["downloadDocument"];
+    copyWorkspaceFileLink?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["copyWorkspaceFileLink"];
 
-    readonly InstructionEditor?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["InstructionEditor"];
-    pickDocuments?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["pickDocuments"];
-    setBeforeLeave?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["setBeforeLeave"];
+    readonly InstructionEditor?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["InstructionEditor"];
+    pickDocuments?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["pickDocuments"];
+    setBeforeLeave?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["setBeforeLeave"];
     readonly id: string;
     readonly label: string;
     readonly supportsAgentConversation?: boolean;
     /** Host-owned composers inside plugin panels stay neutral so the plugin may own one accent CTA. */
     readonly supportsPluginPanelPrimaryAction?: boolean;
     readonly AgentConversation?: ComponentType<PluginAgentConversationProps>;
-    readonly AgentPermissions?: import("../Software-Factory-Core/packages/plugin/src/contracts").PluginHost["AgentPermissions"];
+    readonly AgentPermissions?: import("../KalFactory-core/packages/plugin/src/contracts").PluginHost["AgentPermissions"];
     /** Analysis is scoped by the host to the selected workspace repository. */
     readonly repoInsights?: {
       start(input?: { refresh?: boolean }): Promise<PluginRepoInsightsResult>;

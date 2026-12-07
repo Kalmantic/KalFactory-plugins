@@ -7,7 +7,7 @@ import {
   waitFor,
   screen,
   fireEvent,
-} from "../../Software-Factory-Core/node_modules/@testing-library/react";
+} from "../../KalFactory-core/node_modules/@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { PluginTheme } from "@openkals/plugin";
 import { FactoryPrWorkspacePanel, FactoryWorkspacePanel } from "./factory-ui.client";
@@ -81,7 +81,7 @@ vi.mock("@openkals/plugin", () => ({
   },
 }));
 vi.mock("react-native", async () => ({
-  ...(await vi.importActual("../../Software-Factory-Core/node_modules/react-native-web")),
+  ...(await vi.importActual("../../KalFactory-core/node_modules/react-native-web")),
   AccessibilityInfo: {
     isReduceMotionEnabled: async () => true,
     addEventListener: () => ({ remove() {} }),

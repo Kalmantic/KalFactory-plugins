@@ -13,9 +13,9 @@
     "resolveJsonModule": true,
     "types": ["node"],
     "paths": {
-      "@openkals/medic/*": ["../Software-Factory-Core/packages/cli/src/medic/*"],
+      "@openkals/medic/*": ["../KalFactory-core/packages/cli/src/medic/*"],
       "react-native-svg": [
-        "../Software-Factory-Core/node_modules/react-native-svg/lib/typescript/index.d.ts"
+        "../KalFactory-core/node_modules/react-native-svg/lib/typescript/index.d.ts"
       ]
     }
   },

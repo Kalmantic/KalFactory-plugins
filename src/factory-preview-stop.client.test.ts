@@ -5,7 +5,7 @@ import {
   fireEvent,
   render,
   screen,
-} from "../../Software-Factory-Core/node_modules/@testing-library/react";
+} from "../../KalFactory-core/node_modules/@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { OutputPane } from "./factory-panes.client";
 import type { FloorStyles } from "./factory-floor-kit.client";

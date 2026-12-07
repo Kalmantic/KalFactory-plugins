@@ -41,8 +41,8 @@ export function resolvePluginDirectory(lookup: PluginRootLookup = {}): string {
   }
   const fromCwd = firstExistingDirectory([
     cwd,
-    path.join(cwd, "Software-Factory-Plugins"),
-    path.join(path.dirname(cwd), "Software-Factory-Plugins"),
+    path.join(cwd, "KalFactory-plugins"),
+    path.join(path.dirname(cwd), "KalFactory-plugins"),
   ]);
   if (fromCwd) {
     return fromCwd;
