@@ -147,7 +147,7 @@ describe("prompt placement keeps the parsed contracts", () => {
       "### How the run works",
       "— owner: <name>",
       "**Persona** — their job — how the product helps",
-      "Only the separate Start Factory action can do that.",
+      "Only the separate Start Factory action or the host Build now action can do that.",
     ]) {
       expect(custom).toContain(fixed);
     }

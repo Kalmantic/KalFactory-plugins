@@ -28,7 +28,7 @@ Selection reason: <substantive reason that names the selected direction or motif
 Product system: <affirmatively begin Build, Create, or Develop, then choose exactly one of these three mutually exclusive literal shapes: "product-specific system", "product-specific visual system", or "product-specific <full exact selected direction name> system"; never combine "visual" with the selected direction name or add another modifier; audience and job prose follows>
 System axis 1: <canonical axis> — <concrete decision>
 System axis 2: <canonical axis> — <different concrete decision>
-Generic inheritance: Reject — do not inherit a generic preset, template, theme, or Factory/OpenFactory identity.
+Generic inheritance: Reject — do not inherit a generic preset, template, theme, or KalFactory identity.
 Research scope: Proportionate — <bounded audience/job/supplied-evidence/no-external-reference/gap rationale>`;
 
 type DesignLabel = (typeof DESIGN_LABELS)[number];
@@ -269,10 +269,10 @@ export function validateStructuredDesignDecisionBrief(
   if (
     !genericMatch ||
     !substantive(genericMatch[1]!) ||
-    !/(?:\bgeneric\b[^.!?]{0,80}\b(?:preset|template|theme|design\s+system)\b|\b(?:preset|template|theme|design\s+system)\b[^.!?]{0,80}\bgeneric\b|\b(?:Factory|OpenFactory|Quiet Factory)\b[^.!?]{0,50}\b(?:identity|inheritance|theme)\b)/i.test(
+    !/(?:\bgeneric\b[^.!?]{0,80}\b(?:preset|template|theme|design\s+system)\b|\b(?:preset|template|theme|design\s+system)\b[^.!?]{0,80}\bgeneric\b|\b(?:Factory|KalFactory|OpenFactory|Quiet Factory)\b[^.!?]{0,50}\b(?:identity|inheritance|theme)\b)/i.test(
       genericMatch[1]!,
     ) ||
-    /(?:[.;:]|\bbut\b)\s*(?:also\s+)?(?:use|apply|adopt|inherit|copy|reuse)\b[^.!?]{0,80}\b(?:generic|Factory|OpenFactory)\b/i.test(
+    /(?:[.;:]|\bbut\b)\s*(?:also\s+)?(?:use|apply|adopt|inherit|copy|reuse)\b[^.!?]{0,80}\b(?:generic|Factory|KalFactory|OpenFactory)\b/i.test(
       genericMatch[1]!,
     )
   ) {
@@ -644,6 +644,7 @@ const RESERVED_PRODUCT_SYSTEM_MODIFIERS = new Set([
   "factory",
   "generic",
   "openfactory",
+  "kalfactory",
   "preset",
   "template",
   "theme",
@@ -651,7 +652,7 @@ const RESERVED_PRODUCT_SYSTEM_MODIFIERS = new Set([
 
 function containsAffirmativeGenericInheritance(value: string): boolean {
   const target =
-    "(?:generic\\s+(?:preset|template|theme|design\\s+system)|(?:Factory|OpenFactory|Quiet Factory)(?:\\s+(?:identity|theme|design\\s+system))?)";
+    "(?:generic\\s+(?:preset|template|theme|design\\s+system)|(?:Factory|KalFactory|OpenFactory|Quiet Factory)(?:\\s+(?:identity|theme|design\\s+system))?)";
   const doubleNegation = new RegExp(
     `\\b(?:do not|don't|never)\\s+(?:avoid|reject|prevent|forbid)\\b[^.!?;\\n]{0,80}\\b(?:using|applying|adopting|inheriting|copying|reusing)\\b[^.!?;\\n]{0,80}\\b${target}\\b`,
     "i",
@@ -663,7 +664,7 @@ function containsAffirmativeGenericInheritance(value: string): boolean {
   );
   if (passiveAdoption.test(value)) return true;
   const action =
-    /\b(?:use|apply|adopt|inherit|copy|reuse)\b[^.!?;\n]{0,100}\b(?:generic\s+(?:preset|template|theme|design\s+system)|(?:Factory|OpenFactory|Quiet Factory)(?:\s+(?:identity|theme|design\s+system))?)\b/gi;
+    /\b(?:use|apply|adopt|inherit|copy|reuse)\b[^.!?;\n]{0,100}\b(?:generic\s+(?:preset|template|theme|design\s+system)|(?:Factory|KalFactory|OpenFactory|Quiet Factory)(?:\s+(?:identity|theme|design\s+system))?)\b/gi;
   for (const match of value.matchAll(action)) {
     const prefix = value
       .slice(0, match.index)

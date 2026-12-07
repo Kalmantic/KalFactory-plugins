@@ -801,3 +801,25 @@ None.`;
     });
   });
 });
+
+describe("KalFactory product identity", () => {
+  test("uses the current product name in the visible design prompt", () => {
+    expect(STRUCTURED_DESIGN_DECISION_PROMPT_BLOCK).toContain("KalFactory identity");
+    expect(STRUCTURED_DESIGN_DECISION_PROMPT_BLOCK).not.toContain("OpenFactory");
+  });
+
+  test.each(["KalFactory", "OpenFactory"])("keeps the identity-inheritance rule for %s", (name) => {
+    const brief = replaceLine(
+      VALID_BRIEF,
+      "Generic inheritance:",
+      `Generic inheritance: Reject — do not inherit the ${name} identity or theme.`,
+    );
+    expect(validateStructuredDesignDecisionBrief(brief).ok).toBe(true);
+    const inherited = replaceLine(
+      brief,
+      "Generic inheritance:",
+      `Generic inheritance: Reject — do not inherit a generic template; also reuse ${name} identity.`,
+    );
+    expect(validateStructuredDesignDecisionBrief(inherited).ok).toBe(false);
+  });
+});

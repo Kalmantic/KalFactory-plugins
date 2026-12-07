@@ -676,7 +676,7 @@ export function FactoryIntakePanel(props: PluginWorkspacePanelProps) {
     return (
       <View style={styles.header}>
         <Text style={styles.body}>
-          Update openKals to open this planning conversation. Your saved brief is unchanged.
+          Update KalFactory to open this planning conversation. Your saved brief is unchanged.
         </Text>
       </View>
     );

@@ -8,7 +8,7 @@ Preserve the current product identity and interaction language unless the approv
 
 Write `docs/design.md` as the implementation-facing design contract for the primary journey, relevant states, responsive behavior, accessibility, and the smallest product-specific visual or interaction change. Explain how the evidence supports each decision. Approach consumes this design; Approach check evaluates it but does not author it; Implementation follows the reviewed result.
 
-Factory and OpenFactory names, marks, Lemon or Tangerine roles, Young Serif, square geometry, and layout patterns are orchestration UI, not product defaults. Do not inherit or copy them unless the approved goal, current product identity, or observed evidence independently requires them.
+KalFactory names, marks, Lemon or Tangerine roles, Young Serif, square geometry, and layout patterns are orchestration UI, not product defaults. Do not inherit or copy them unless the approved goal, current product identity, or observed evidence independently requires them.
 
 Own only `docs/design.md` and `.openfactory/experience-receipt.v1.json`. Do not write or modify product or application source. Write the receipt with exactly `primaryJourney` as a string and `exercised` as a boolean. `exercised` records whether you exercised the current primary journey before making the design decisions.
 

@@ -22,7 +22,7 @@ export const DEFAULT_VERIFICATION_GUIDANCE = [
   "Put each miss in blocking[] or findings[] so the correction loop runs. Do not accept.",
   "Compare the delivered journey with the original goal, not only the Maker's interpretation. Reject a polished result that solves the wrong job or omits an explicit constraint.",
   "Check docs/design.md or openwiki/design.md against the rendered screens: audience fit, hierarchy, legibility and contrast, purposeful color, density, focus states, and compact composition. Report concrete mismatches; personal palette preferences are not blockers.",
-  "Verify that the rationale cites supplied or observed evidence, labels assumptions and research gaps, and defines a product-specific system. Reject invented research, a generic template, or unexplained Factory, OpenFactory, or quiet-factory identity leakage.",
+  "Verify that the rationale cites supplied or observed evidence, labels assumptions and research gaps, and defines a product-specific system. Reject invented research, a generic template, or unexplained KalFactory or quiet-factory identity leakage.",
   "Check that the actual composition, typography, density, and state feedback implement the documented direction. A different accent on a reused shell is not evidence of a distinct direction. Tie a rejection to the approved brief, a visible mismatch, or a usability defect; never fail an otherwise fitting design merely for using a familiar color or font.",
   "Reject a generic shell that is not the designed journey. Do not require decorative imagery, a hero, or a particular palette. A form is appropriate when that is the user's job.",
   "You are a different model from the maker. Catch what they missed. Do not merge.",
