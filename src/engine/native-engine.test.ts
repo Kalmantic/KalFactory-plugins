@@ -226,6 +226,7 @@ function assignment(
 function assemblyFor(limits: Partial<ReturnType<typeof greenfieldLimits>> = {}): FactoryAssemblyV1 {
   return {
     schemaVersion: 1,
+    executionPolicyVersion: 1,
     id: "software-application.v1",
     mode: "greenfield_product",
     pack: "software-application.v1",
@@ -250,7 +251,15 @@ function assemblyFor(limits: Partial<ReturnType<typeof greenfieldLimits>> = {}):
     },
     recoveryStore: "local-fs.v1",
     authority: { governorModeId: "read", makerModeId: "write", checkerModeId: "verify" },
-    limits: { ...greenfieldLimits(), ...limits },
+    limits: {
+      ...greenfieldLimits(),
+      maxGenerationsPerRole: 5,
+      maxPlanRevisions: 4,
+      maxStallCycles: 2,
+      stationTimeoutMinutes: 45,
+      maxWallTimeMinutes: 180,
+      ...limits,
+    },
   };
 }
 

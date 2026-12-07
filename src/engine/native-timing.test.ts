@@ -86,6 +86,13 @@ const assembly = softwareApplicationPreset({
   checkerModeId: "verify",
 });
 
+// These regressions exercise explicitly chosen finite limits.
+Object.assign(assembly.limits, {
+  stationTimeoutMinutes: 45,
+  maxWallTimeMinutes: 180,
+  maxGenerationsPerRole: 5,
+});
+
 async function until(predicate: () => boolean): Promise<void> {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     if (predicate()) return;
@@ -182,7 +189,7 @@ describe("native station active timing", () => {
       createEngineContext(firstExecutor),
     );
     await until(() => firstExecutor.requests.length === 1);
-    const originalDeadline = now + assembly.limits.stationTimeoutMinutes * 60_000;
+    const originalDeadline = now + assembly.limits.stationTimeoutMinutes! * 60_000;
     expect(firstExecutor.requests[0]).toMatchObject({
       recoveryDeadline: { kind: "recorded", at: originalDeadline },
     });

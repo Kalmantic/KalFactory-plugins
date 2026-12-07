@@ -1,3 +1,4 @@
+import { executionLimits } from "../execution-limits.shared";
 import type { PendingDispatchLease } from "../execution/pending-dispatch.server";
 import { FactoryPlanSchema, type FactoryAssemblyV1, type FactoryPlan } from "../contracts.shared";
 import type { AgentHost, HostedAgent } from "../execution/agent-host.shared";
@@ -315,7 +316,12 @@ export async function emitGovernorRecovery(input: {
               action: ["complete", "continue", "ask_user", "stop"],
               continueAs: ["repair", "evidence", "accept_gap", "replace_checker", "wait_provider"],
               why: "string",
-              remainingBudget: { repairsLeft: input.assembly.limits.maxGenerationsPerRole - 1 },
+              remainingBudget: {
+                repairsLeft:
+                  executionLimits(input.assembly).maxGenerationsPerRole === null
+                    ? null
+                    : executionLimits(input.assembly).maxGenerationsPerRole! - 1,
+              },
               lastNamedMiss: input.lastNamedMiss ?? null,
               reason: input.reason ?? "waiting_for_provider",
               goal: input.goal,

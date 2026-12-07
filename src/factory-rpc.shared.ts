@@ -860,6 +860,7 @@ export const factorySidebarSummaryRpc = defineRpc({
             pendingDecisionQuestion: z.string().min(1).nullable(),
             stageLabel: z.string().min(1).nullable(),
             lastActivityAt: z.string().datetime().nullable(),
+            runUntilComplete: z.boolean().optional(),
             attentionAgents: z
               .array(
                 z

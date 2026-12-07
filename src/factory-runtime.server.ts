@@ -1,3 +1,4 @@
+import { executionLimits } from "./execution-limits.shared";
 import { isFactoryObserver } from "./factory-request-access.server";
 import { isWorkerCleanupUnconfirmed } from "./harness/failure-class.shared";
 import { bindingIndependenceClass } from "./harness/provider-binding-identity.shared";
@@ -675,6 +676,7 @@ export function createFactoryRuntime(options: FactoryRuntimeOptions = {}): Facto
   const makeAutomaticRetry = options.automaticRetryFactory ?? createAutomaticRetry;
   const automaticRetry = makeAutomaticRetry({
     delaysMs: options.automaticRetryDelaysMs ?? [60_000, 5 * 60_000, 15 * 60_000],
+    repeatLastDelay: true,
     attempt: async (key, tries) => {
       const cwd = waitingFactoryCwd.get(key as FactoryId);
       return cwd ? await retryWaitingFactory(cwd, key as FactoryId, tries) : "done";
@@ -687,11 +689,12 @@ export function createFactoryRuntime(options: FactoryRuntimeOptions = {}): Facto
   }
   // A Factory's engine lives in this process. After the daemon restarts (an install, an update,
   // a crash) a run still marked running has no engine and nothing moves until someone presses
-  // Resume. Finding one, the runtime presses it: the same command, a few tries, the run's own
+  // Resume. Finding one, the runtime presses it: the same command, with backoff, the run's own
   // checkpoint, so a station the user paused stays paused.
   const detachedFactoryCwd = new Map<FactoryId, string>();
   const automaticReattach = makeAutomaticRetry({
     delaysMs: options.automaticReattachDelaysMs ?? [2_000, 60_000, 5 * 60_000],
+    repeatLastDelay: true,
     attempt: async (key, tries) => {
       const cwd = detachedFactoryCwd.get(key as FactoryId);
       return cwd ? await reattachDetachedFactory(cwd, key as FactoryId, tries) : "done";
@@ -722,6 +725,11 @@ export function createFactoryRuntime(options: FactoryRuntimeOptions = {}): Facto
     try {
       const root = factoryRoot(await resolveGitCommonDir(cwd), factoryId);
       const written = await stat(path.join(root, ENGINE_CHECKPOINT_FILE));
+      if (options.automaticReattachRecentMs === undefined) {
+        const checkpoint = await loadNativeCheckpoint(root);
+        if (checkpoint && executionLimits(checkpoint.assembly).maxWallTimeMinutes === null)
+          return true;
+      }
       const recent = options.automaticReattachRecentMs ?? 24 * 60 * 60_000;
       return Date.now() - written.mtimeMs <= recent;
     } catch {
@@ -735,8 +743,8 @@ export function createFactoryRuntime(options: FactoryRuntimeOptions = {}): Facto
   ): Promise<"done" | "again"> {
     const runtime = self;
     if (closed || !runtime) return "done";
-    // An old run was left, not interrupted: decided from the checkpoint file alone, before
-    // anything reads or touches the run.
+    // A chosen finite run retains the inactivity guard; an authorized unlimited run may
+    // recover next day. The status and user-decision checks below still apply.
     if (!(await workedRecently(cwd, factoryId))) return "done";
     try {
       const workspaceId = await boundWorkspaceId(cwd, factoryId);
@@ -794,8 +802,8 @@ export function createFactoryRuntime(options: FactoryRuntimeOptions = {}): Facto
   ): Promise<"done" | "again"> {
     const runtime = self;
     if (closed || !runtime) return "done";
-    // A run that waited past the re-attach window was left, not interrupted: it waits for Retry
-    // or Recover. Retrying it on every read keeps a long-dead run looking busy.
+    // Keep the inactivity guard for finite runs. Unlimited runs may wait overnight for
+    // their pinned provider; a user pause or Stop still wins below.
     if (!(await workedRecently(cwd, factoryId))) {
       diag.record({
         event: "automatic_retry",
@@ -825,14 +833,18 @@ export function createFactoryRuntime(options: FactoryRuntimeOptions = {}): Facto
         status: snapshot.status,
         count: tries,
       });
-      await runtime.command({
+      const after = await runtime.command({
         cwd,
         factoryId,
         workspaceId,
         command: acceptPlanCommand(snapshot),
       });
-      // A retry that lands back in waiting_for_provider schedules the next try itself.
-      return "done";
+      // A schedule requested inside this in-flight try is deduplicated. Rearm here
+      // only when the returned state still authorizes this automatic retry.
+      return after.status === "waiting_for_provider" &&
+        after.pendingDecision?.id === "waiting_for_provider"
+        ? "again"
+        : "done";
     } catch (error) {
       diag.record({
         event: "automatic_retry",
@@ -3253,7 +3265,10 @@ export function createFactoryRuntime(options: FactoryRuntimeOptions = {}): Facto
                         )
                       : pinnedTemplate.template.limits.maxConcurrentStations,
                   ),
-                  stationTimeoutMinutes: pinnedTemplate.template.limits.stationTimeoutMinutes,
+                  stationTimeoutMinutes:
+                    pinnedTemplate.template.executionPolicyVersion === 1
+                      ? pinnedTemplate.template.limits.stationTimeoutMinutes
+                      : null,
                 },
               }
             : effortAssembly;

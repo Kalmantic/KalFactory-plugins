@@ -1,3 +1,4 @@
+import { executionLimits, limitReached } from "../execution-limits.shared";
 import type { FactoryAssemblyV1, FactoryPlan } from "../contracts.shared";
 import { formTeam, type HealthyBinding } from "../formation/form-team.shared";
 import type { FactoryPack } from "../packs/pack.shared";
@@ -47,7 +48,8 @@ export function proposeInitialPlan(input: GovernorInput): FactoryPlan {
 export function proposeRecovery(input: GovernorRecoveryInput): GovernorDecisionV1 & {
   plan: FactoryPlan;
 } {
-  const repairsLeft = Math.max(0, input.assembly.limits.maxGenerationsPerRole - 1);
+  const limit = executionLimits(input.assembly).maxGenerationsPerRole;
+  const repairsLeft = limit === null ? null : Math.max(0, limit - 1);
   const budget = { repairsLeft };
   const miss = input.lastNamedMiss;
   const decided = decideRecovery(input, budget, miss);
@@ -80,7 +82,7 @@ export function proposeRecovery(input: GovernorRecoveryInput): GovernorDecisionV
 
 function decideRecovery(
   input: GovernorRecoveryInput,
-  remainingBudget: { repairsLeft: number },
+  remainingBudget: { repairsLeft: number | null },
   lastNamedMiss: string | undefined,
 ): GovernorDecisionV1 {
   if (input.reason === "waiting_for_provider") {
@@ -103,6 +105,14 @@ function decideRecovery(
   }
   const lookFailed = input.lookFailed ?? false;
   if (input.reason === "review_exhausted") {
+    if (executionLimits(input.assembly).maxGenerationsPerRole === null)
+      return {
+        action: "continue",
+        continueAs: "repair",
+        why: "Continue repairing the named findings until independently accepted.",
+        lastNamedMiss,
+        remainingBudget,
+      };
     if (lookFailed) {
       return {
         action: "stop",
@@ -112,7 +122,10 @@ function decideRecovery(
       };
     }
     const planning = input.authorRole === "approach" || input.authorRole === "architecture";
-    if (planning && input.stallCycles >= input.assembly.limits.maxStallCycles) {
+    if (
+      planning &&
+      limitReached(input.stallCycles, executionLimits(input.assembly).maxStallCycles)
+    ) {
       return {
         action: "stop",
         why: "Planning recovery budget is spent.",
@@ -132,7 +145,7 @@ function decideRecovery(
     blocking: true,
     needsUser: false,
     stallCycles: input.stallCycles,
-    maxStallCycles: input.assembly.limits.maxStallCycles,
+    maxStallCycles: executionLimits(input.assembly).maxStallCycles,
     paidOrNonMit: false,
   });
   if (path === "stop") {

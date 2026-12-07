@@ -1,3 +1,4 @@
+import { executionLimits, limitReached } from "../execution-limits.shared";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { stationSourceRole } from "../contracts.shared";
@@ -127,9 +128,11 @@ export async function prepareIndependentReviewRetry(input: {
     return { checkpoint: input.checkpoint, capture: null, prepared: false };
   }
 
-  const exhaustedReviewer = candidates.find(
-    ({ reviewerTask }) =>
-      reviewerTask.attempts >= input.checkpoint.assembly.limits.maxGenerationsPerRole,
+  const exhaustedReviewer = candidates.find(({ reviewerTask }) =>
+    limitReached(
+      reviewerTask.attempts,
+      executionLimits(input.checkpoint.assembly).maxGenerationsPerRole,
+    ),
   );
   if (exhaustedReviewer) {
     throw new IndependentReviewRetryError(
@@ -294,8 +297,11 @@ export function prepareParallelExpansionRetryCheckpoint(input: {
     );
   }
   if (
-    architectureTask.attempts >= checkpoint.assembly.limits.maxGenerationsPerRole ||
-    reviewTask.attempts >= checkpoint.assembly.limits.maxGenerationsPerRole
+    limitReached(
+      architectureTask.attempts,
+      executionLimits(checkpoint.assembly).maxGenerationsPerRole,
+    ) ||
+    limitReached(reviewTask.attempts, executionLimits(checkpoint.assembly).maxGenerationsPerRole)
   ) {
     throw new IndependentReviewRetryError(
       "parallel_expansion_retry_unavailable",

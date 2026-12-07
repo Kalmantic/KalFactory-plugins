@@ -124,7 +124,15 @@ function preset(packDigest: PackDigest, kind: "app" | "pr") {
     makerModeId: "write",
     checkerModeId: "verify",
   };
-  return kind === "app" ? softwareApplicationPreset(input) : softwarePrPreset(input);
+  const selected = kind === "app" ? softwareApplicationPreset(input) : softwarePrPreset(input);
+  return {
+    ...selected,
+    limits: {
+      ...selected.limits,
+      maxGenerationsPerRole: kind === "app" ? 5 : 3,
+      maxStallCycles: 2,
+    },
+  };
 }
 
 describe("adaptive governor", () => {

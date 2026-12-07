@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { assertNextDayAcceptance } from "./lib/next-day-acceptance.mjs";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -8,7 +9,10 @@ import { createRequire } from "node:module";
 import { pathToFileURL, fileURLToPath } from "node:url";
 if (!process.argv.includes("--execute"))
   throw Error("Use --execute to authorize the capped live Checker turns.");
+const nextDay = process.argv.includes("--next-day");
 const provider = process.argv.includes("--luna") ? "codex" : "claude";
+const makerProvider = provider === "codex" ? "claude" : "codex";
+const makerBinding = makerProvider === "codex" ? "codex/gpt-6-luna" : "claude/claude-haiku-4-5";
 const model = provider === "codex" ? "gpt-6-luna" : "claude-haiku-4-5";
 const plugin = fileURLToPath(new URL("../", import.meta.url));
 const core = path.resolve(plugin, "../Software-Factory-Core");
@@ -54,17 +58,38 @@ await writeFile(
         ["claude", "codex", "pi", "opencode", "omp", "copilot", "agy", "factory-goose"].map((p) => [
           p,
           {
-            enabled: p === provider,
-            ...(p === provider
-              ? { models: [{ id: model, label: "Pinned cheap Checker", isDefault: true }] }
+            enabled: p === provider || (nextDay && p === makerProvider),
+            ...(p === provider || (nextDay && p === makerProvider)
+              ? {
+                  models: [
+                    {
+                      id: p === "codex" ? "gpt-6-luna" : "claude-haiku-4-5",
+                      label: "Pinned cheap model",
+                      isDefault: true,
+                    },
+                  ],
+                }
               : {}),
             ...(p === "claude"
               ? {
-                  command: [claude, "--max-budget-usd", "0.20", "--max-turns", "16"],
+                  command: [
+                    claude,
+                    "--max-budget-usd",
+                    nextDay && makerProvider === "claude" ? "0.30" : "0.20",
+                    "--max-turns",
+                    nextDay ? "24" : "16",
+                    ...(nextDay && makerProvider === "claude"
+                      ? ["--tools", "Read,Write,Edit,Bash,Glob,Grep"]
+                      : []),
+                  ],
                   disallowedTools: [
-                    "Write",
-                    "Edit",
-                    "NotebookEdit",
+                    ...(nextDay && makerProvider === "claude"
+                      ? []
+                      : ["Write", "Edit", "NotebookEdit"]),
+                    "Task",
+                    "Agent",
+                    "Skill",
+                    "mcp__*",
                     "Bash(killall:*)",
                     "Bash(pkill:*)",
                   ],
@@ -94,8 +119,9 @@ const binding = `${provider}/${model}`;
 const factoryId = "factory_checkerbrowser";
 const intent = {
   revision: 1,
-  originalGoal:
-    "Independently inspect the fixed archive, return and reload states at wide and compact sizes.",
+  originalGoal: nextDay
+    ? "Build the supplied local archive/return/reload page and its shipped HTTP tests. The Host and independent Checker own subsequent browser verification."
+    : "Independently inspect the fixed archive, return and reload states at wide and compact sizes.",
   outcomes: [
     {
       id: "archive",
@@ -222,6 +248,23 @@ Object.assign(files, {
   "openwiki/overview.md":
     "# Fixture wiki\n\nSee README.md for commands, docs/design.md for the local visual reference, docs/tech.md for runtime and test ownership, and docs/test-cases.md for the exact journey. This fixed fixture has no persistence or online dependencies.\n",
 });
+if (nextDay)
+  files["docs/plan.md"] =
+    "# Plan\n\nA live Maker writes the exact provided source specification. Its completed capture and file checkpoint are retained across an isolated daemon restart with an expired legacy deadline. A fresh independent Checker requests Host browser evidence and another Checker phase inspects the receipt. No live planner or unconstrained product generation is used.\n";
+const fixtureSpecPath = path.join(root, "fixture-files.json");
+const fixtureWriterPath = path.join(root, "write-fixture.mjs");
+if (nextDay) {
+  await writeFile(fixtureSpecPath, JSON.stringify(files));
+  await writeFile(
+    fixtureWriterPath,
+    `import { readFile,mkdir,writeFile } from 'node:fs/promises';
+import path from 'node:path';import {execFileSync} from 'node:child_process';
+const files=JSON.parse(await readFile(process.argv[2],'utf8')),cwd=path.resolve(process.argv[3]);
+for(const [name,text] of Object.entries(files)){const p=path.resolve(cwd,name);if(!p.startsWith(cwd+path.sep)||name.startsWith('.git'))throw Error('Invalid fixture path');await mkdir(path.dirname(p),{recursive:true});await writeFile(p,text);}
+console.log(execFileSync(process.execPath,['test.mjs'],{cwd,encoding:'utf8',timeout:15000}));`,
+  );
+}
+const shellQuote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
 const { extractJsonObject } = await load(plugin, "src/policy/structured-result.shared.ts");
 const report = {
   root,
@@ -234,11 +277,15 @@ const report = {
   passed: false,
   expensiveModelsAllowed: false,
   production6767Touched: false,
-  maximumRunMs: 240000,
+  maximumRunMs: nextDay ? 480000 : 240000,
   maximumSessionUsd: provider === "claude" ? 0.2 : null,
-  scope:
-    "Fixed artifact seed (no live Maker or planner), real native Checker Phase 1, real host Chrome at wide/compact, fresh real native Phase 2 and production BoundExecutor acceptance. Does not claim a full generated Factory run.",
+  maximumHaikuSessionUsd: nextDay && makerProvider === "claude" ? 0.3 : 0.2,
+  makerBinding: nextDay ? makerBinding : null,
+  scope: nextDay
+    ? "Live pinned Maker executes a supplied fixed build specification; real checkpoint and private daemon restart after simulated next-day expiry, real independent Checker and wide/compact Host browser acceptance. No live planner or unconstrained generation."
+    : "Fixed artifact seed (no live Maker or planner), real native Checker Phase 1, real host Chrome at wide/compact, fresh real native Phase 2 and production BoundExecutor acceptance. Does not claim a full generated Factory run.",
   phases: [],
+  nextDayCheckpoint: nextDay,
 };
 if (process.argv.includes("--host-only")) {
   report.modelInference = false;
@@ -312,7 +359,10 @@ if (process.argv.includes("--host-only")) {
   process.exit(report.passed ? 0 : 1);
 }
 
-let daemon, client, artifacts;
+let daemon, client, artifacts, liveEngine;
+const modelBindings = nextDay ? [binding, makerBinding] : [binding];
+const testSignal = AbortSignal.timeout(nextDay ? 480000 : 240000);
+const artifactStores = [];
 try {
   await initEmptyGitDirectory(cwd);
   execFileSync("git", ["config", "user.name", "Checker fixture"], { cwd });
@@ -331,134 +381,387 @@ try {
     reconnect: { enabled: false },
   });
   await client.connect();
-  const base = createOpenKalsAgentHost(createopenKalsApi(client));
-  const host = {
-    ...base,
-    async create(input) {
-      assert.equal(input.provider, binding);
-      const agent = await base.create(input);
-      return {
-        ...agent,
-        async send(text, options) {
-          await agent.send(text, options);
-          if (provider === "codex" && !report.commentDelivered) {
-            await agent.send(
-              "Looks like all worked nice. Continue the current independent review and return its required receipt.",
-              {
-                messageId: "checker-conversation",
-                activeTurnBehavior: "steer",
-              },
-            );
-            report.commentDelivered = true;
-          }
-        },
-      };
-    },
-  };
-  const real = createOpenKalsStationExecutor({
-    host,
-    capabilities: withBindingCapabilities(loadProviderCapabilities(), { [binding]: provider }),
-    health: createProviderHealthTracker({ cooldownMs: 60000 }),
-    pool: [binding],
-    factoryId,
-    cwd,
-    maxProviderAttempts: 1,
-    modeIdFor: () => (provider === "codex" ? "full-access" : "bypassPermissions"),
-    thinkingOptionIdFor: () => "low",
-    stationGuidance: async () => ({
-      verification:
-        "This is a fixed protocol regression fixture. Independently inspect the supplied local source and the exact approved journey. Leave browser observations for the Host in Phase 1; in Phase 2 inspect the immutable receipt and its actual screenshots. Reject observed fixture failures. Do not add unrelated product requirements.",
-      handoff:
-        "Return the typed phase contract with honest evidence. Do not change the fixture or its goal.",
-      skills: [],
-    }),
-  });
-  const inner = {
-    async run(task, signal) {
-      if (task.authority === "write") {
-        for (const [name, content] of Object.entries(files)) {
-          const file = path.join(task.cwd, name);
-          await mkdir(path.dirname(file), { recursive: true });
-          await writeFile(file, content);
-        }
-        report.fixtureHttpTests = execFileSync(process.execPath, ["test.mjs"], {
-          cwd: task.cwd,
-          timeout: 15000,
-          encoding: "utf8",
-        }).trim();
+  async function makeHarness() {
+    const base = createOpenKalsAgentHost(createopenKalsApi(client));
+    const host = {
+      ...base,
+      async create(input) {
+        assert(modelBindings.includes(input.provider), "Only pinned Luna and Haiku may be created");
+        (report.created ??= []).push({ provider: input.provider, labels: input.labels });
+        const agent = await base.create(input);
         return {
-          stationId: task.stationId,
-          exitStatus: "completed",
-          outcome: "completed",
-          rawText: '{"ok":true}',
+          ...agent,
+          async send(text, options) {
+            await agent.send(text, options);
+            if (provider === "codex" && input.provider === binding && !report.commentDelivered) {
+              await agent.send(
+                "Looks like all worked nice. Continue the current independent review and return its required receipt.",
+                {
+                  messageId: "checker-conversation",
+                  activeTurnBehavior: "steer",
+                },
+              );
+              report.commentDelivered = true;
+            }
+          },
         };
-      }
-      assert.equal(task.provider, binding);
-      const result = await real.run(task, signal).catch((error) => {
-        report.nativeErrorStack = String(error.stack || error);
-        throw error;
-      });
-      report.phases.push({
-        scope: task.goalScope,
-        agentId: result.agentId,
-        exitStatus: result.exitStatus,
-        rawText: result.rawText,
-      });
-      await writeFile(
-        path.join(evidence, `${provider}-checker-browser-progress.json`),
-        JSON.stringify(report, null, 2),
-      );
-      return result;
-    },
-  };
-  artifacts = await createGitArtifactStore({ repoRoot: cwd });
-  const pack = await loadPackFromDir(bundledPackRoot("software-application.v1"));
-  const bound = createBoundStationExecutor({
-    inner,
-    artifacts,
-    knowledge: {
-      generate: async () => ({ revision: "1" }),
-      list: async () => [],
-      read: async () => ({ body: "" }),
-    },
-    pack: pack.pack,
-    packRoot: pack.root,
-    factoryId,
-    repoRoot: cwd,
-    requiredHostBrowserStationId: "station_checker",
-    timeoutMs: 240000,
-    approvedIntent: { schemaVersion: 1, factoryId, digest: intentContractDigest(intent), intent },
-  });
-  await bound.run(
-    {
-      stationId: "station_fixture",
-      skillId: "implementation",
-      provider: binding,
-      prompt: "Seed the reviewed immutable fixture (no model).",
-      role: "implementation",
-      outputSchema: { type: "object" },
-      authority: "write",
-    },
-    new AbortController().signal,
-  );
-  const result = await bound.run(
-    {
-      stationId: "station_checker",
-      skillId: "product-checker",
-      provider: binding,
-      providerPin: "required",
-      role: "checking",
-      outputSchema: { type: "object" },
-      sourceRole: "checking",
-      authority: "verify",
-      freshSession: true,
-      goal: intent.originalGoal,
-      prompt:
-        "Independently inspect the assigned capture; batch index.html, server.mjs, test.mjs, README.md, docs/*.md and openwiki/*.md into one source read. This fixed diagnostic fixture has three approved browser outcomes and no persistence, deployment or external service requirement. Do not change files. Phase 1 cannot claim browser acceptance; request the Host to perform this exact source-backed journey using the following complete envelope after reading the source: " +
-        envelope,
-    },
-    new AbortController().signal,
-  );
+      },
+    };
+    const real = createOpenKalsStationExecutor({
+      host,
+      capabilities: withBindingCapabilities(
+        loadProviderCapabilities(),
+        Object.fromEntries(modelBindings.map((b) => [b, b.split("/")[0]])),
+      ),
+      health: createProviderHealthTracker({ cooldownMs: 60000 }),
+      pool: modelBindings,
+      factoryId,
+      cwd,
+      maxProviderAttempts: 1,
+      modeIdFor: (b) => (b.startsWith("codex/") ? "full-access" : "bypassPermissions"),
+      thinkingOptionIdFor: () => "low",
+      stationGuidance: async () => ({
+        verification:
+          "This is a fixed protocol regression fixture. Independently inspect the supplied local source and the exact approved journey. Leave browser observations for the Host in Phase 1; in Phase 2 inspect the immutable receipt and its actual screenshots. Reject observed fixture failures. Do not add unrelated product requirements.",
+        handoff:
+          "Return the typed phase contract with honest evidence. Do not change the fixture or its goal.",
+        skills: [],
+      }),
+    });
+    const inner = {
+      async run(task, signal) {
+        if (task.authority === "write") {
+          if (nextDay) {
+            assert.equal(task.provider, makerBinding);
+            const made = await real.run(
+              {
+                ...task,
+                prompt:
+                  "This is a controlled checkpoint-recovery test. Use Bash to run this supplied build program exactly once: " +
+                  [process.execPath, fixtureWriterPath, fixtureSpecPath, task.cwd]
+                    .map(shellQuote)
+                    .join(" ") +
+                  '. It writes the complete approved file map and tests the actual shipped HTTP server. Do not rewrite its files manually, delegate, use a browser, or start a server. Browser work belongs to Host and Checker. After the command succeeds return {"ok":true}.',
+              },
+              AbortSignal.any([signal, testSignal]),
+            );
+            report.phases.push({
+              scope: task.goalScope,
+              provider: makerBinding,
+              agentId: made.agentId,
+              exitStatus: made.exitStatus,
+            });
+            assert.equal(made.exitStatus, "completed", made.rawText);
+            for (const [name, content] of Object.entries(files)) {
+              const actual = await readFile(path.join(task.cwd, name), "utf8");
+              // Station guidance adds role checklists to docs; product/test bytes stay fixed.
+              if (name.startsWith("docs/") || name.startsWith("openwiki/") || name === "README.md")
+                assert(actual.trim().length > 0, name + " documentation exists");
+              else assert.equal(actual, content, name + " fixture bytes");
+            }
+            report.fixtureHttpTests = execFileSync(process.execPath, ["test.mjs"], {
+              cwd: task.cwd,
+              timeout: 15000,
+              encoding: "utf8",
+            }).trim();
+            return made;
+          }
+          for (const [name, content] of Object.entries(files)) {
+            const file = path.join(task.cwd, name);
+            await mkdir(path.dirname(file), { recursive: true });
+            await writeFile(file, content);
+          }
+          report.fixtureHttpTests = execFileSync(process.execPath, ["test.mjs"], {
+            cwd: task.cwd,
+            timeout: 15000,
+            encoding: "utf8",
+          }).trim();
+          return {
+            stationId: task.stationId,
+            exitStatus: "completed",
+            outcome: "completed",
+            rawText: '{"ok":true}',
+          };
+        }
+        assert.equal(task.provider, binding);
+        const nativeTask =
+          task.goalScope === "app_checker_phase_1"
+            ? {
+                ...task,
+                prompt:
+                  task.prompt +
+                  "\n\nControlled fixture acceptance: preserve all SIX supplied scenarios, covering archive, return and reload at BOTH 1280x800 and 390x844. Do not reduce this matrix to one viewport per outcome. Inspect the source, then request exactly this Host journey: " +
+                  envelope,
+              }
+            : task;
+        const result = await real.run(nativeTask, signal).catch((error) => {
+          report.nativeErrorStack = String(error.stack || error);
+          throw error;
+        });
+        report.phases.push({
+          scope: task.goalScope,
+          agentId: result.agentId,
+          exitStatus: result.exitStatus,
+          rawText: result.rawText,
+        });
+        await writeFile(
+          path.join(evidence, `${provider}-checker-browser-progress.json`),
+          JSON.stringify(report, null, 2),
+        );
+        return result;
+      },
+    };
+    artifacts = await createGitArtifactStore({ repoRoot: cwd });
+    artifactStores.push(artifacts);
+    const pack = await loadPackFromDir(bundledPackRoot("software-application.v1"));
+    const bound = createBoundStationExecutor({
+      inner,
+      artifacts,
+      knowledge: {
+        generate: async () => ({ revision: "1" }),
+        list: async () => [],
+        read: async () => ({ body: "" }),
+      },
+      pack: pack.pack,
+      packRoot: pack.root,
+      factoryId,
+      repoRoot: cwd,
+      requiredHostBrowserStationId: "station_checker",
+      timeoutMs: nextDay ? undefined : 240000,
+      approvedIntent: { schemaVersion: 1, factoryId, digest: intentContractDigest(intent), intent },
+    });
+    return { bound, pack };
+  }
+  let { bound, pack } = await makeHarness();
+  let result;
+  if (nextDay) {
+    const { createNativeWorkflowEngine, createEngineContext, detachNativeEngineRun } = await load(
+      plugin,
+      "src/engine/native-engine.server.ts",
+    );
+    const { persistNativeCheckpointSync, loadNativeCheckpoint } = await load(
+      plugin,
+      "src/engine/native-checkpoint-io.server.ts",
+    );
+    const { softwareApplicationPreset } = await load(plugin, "src/assemblies/presets.shared.ts");
+    const { utimes } = await import("node:fs/promises");
+    const checkpoints = new Map(),
+      checkpointRoot = path.join(root, "engine-checkpoint");
+    await mkdir(checkpointRoot);
+    const selected = softwareApplicationPreset({
+      packDigest: pack.digest,
+      defaultMakerProvider: makerBinding,
+      documentationProvider: makerBinding,
+      providerPool: modelBindings,
+      resolvedProviderClasses: { claude: "anthropic-claude", codex: "openai-codex" },
+      governorModeId: "read",
+      makerModeId: "write",
+      checkerModeId: "verify",
+    });
+    let heldResolve;
+    const held = new Promise((resolve) => {
+      heldResolve = resolve;
+    });
+    const firstExecutor = {
+      ...bound,
+      async run(task, signal) {
+        if (task.stationId === "station_checker") {
+          heldResolve();
+          return new Promise((resolve) =>
+            signal.addEventListener(
+              "abort",
+              () =>
+                resolve({
+                  stationId: task.stationId,
+                  rawText: "",
+                  exitStatus: "canceled",
+                  outcome: "blocked",
+                }),
+              { once: true },
+            ),
+          );
+        }
+        return bound.run(task, AbortSignal.any([signal, testSignal]));
+      },
+    };
+    const plan = {
+      revision: 1,
+      resolvedAssurance: "independent",
+      stations: [
+        {
+          stationId: "station_fixture",
+          role: "implementation",
+          skillId: "implementation",
+          provider: makerBinding,
+          independenceClass: makerProvider === "codex" ? "openai-codex" : "anthropic-claude",
+          providerPin: "required",
+          authority: "write",
+          parallelizable: false,
+          reviewsOutput: null,
+        },
+        {
+          stationId: "station_checker",
+          role: "checking",
+          skillId: "product-checker",
+          provider: binding,
+          independenceClass: provider === "codex" ? "openai-codex" : "anthropic-claude",
+          providerPin: "required",
+          authority: "verify",
+          parallelizable: false,
+          reviewsOutput: "implementation",
+        },
+      ],
+    };
+    const persist = (checkpoint) => persistNativeCheckpointSync(checkpointRoot, checkpoint);
+    const engine = createNativeWorkflowEngine({ checkpoints, persistCheckpoint: persist });
+    liveEngine = { engine, detach: () => detachNativeEngineRun(engine, factoryId) };
+    const first = await engine.start(
+      { factoryId, assembly: selected, plan, cwd, goal: intent.originalGoal },
+      createEngineContext(firstExecutor),
+    );
+    await Promise.race([
+      held,
+      first.done.then((x) => {
+        throw Error("Maker did not reach Checker checkpoint: " + JSON.stringify(x));
+      }),
+      new Promise((_, reject) =>
+        testSignal.addEventListener("abort", () => reject(Error("Outer test deadline")), {
+          once: true,
+        }),
+      ),
+    ]);
+    detachNativeEngineRun(engine, factoryId);
+    const checkpoint = await loadNativeCheckpoint(checkpointRoot);
+    assert(checkpoint && checkpoint.tasks[0].status === "completed");
+    const yesterday = Date.now() - 86400000;
+    delete checkpoint.assembly.executionPolicyVersion;
+    Object.assign(checkpoint.assembly.limits, {
+      stationTimeoutMinutes: 45,
+      maxWallTimeMinutes: 180,
+      maxGenerationsPerRole: 5,
+    });
+    checkpoint.recoveryDeadline = { kind: "recorded", at: yesterday };
+    for (const task of checkpoint.tasks)
+      task.recoveryDeadline = { kind: "recorded", at: yesterday };
+    checkpoint.tasks[1].attempts = 11;
+    checkpoint.tasks[1].generation = 11;
+    persist(checkpoint);
+    await utimes(
+      path.join(checkpointRoot, "engine-checkpoint.json"),
+      yesterday / 1000,
+      yesterday / 1000,
+    );
+    const preservedMaker = JSON.stringify(checkpoint.tasks[0]);
+    const captureMetadata = await readFile(
+      path.join(cwd, ".openfactory/module-captures.json"),
+      "utf8",
+    );
+    report.beforeCheckpoint = checkpoint;
+    report.makerCaptureMetadataBefore = captureMetadata;
+    await client.close();
+    await daemon.restart();
+    report.daemonRestarted = true;
+    client = new DaemonClient({
+      url: `ws://127.0.0.1:${daemon.port}/ws`,
+      clientId: "next-day-restored",
+      reconnect: { enabled: false },
+    });
+    await client.connect();
+    ({ bound } = await makeHarness());
+    const restored = await loadNativeCheckpoint(checkpointRoot);
+    assert.equal(JSON.stringify(restored.tasks[0]), preservedMaker);
+    const restoredEngine = createNativeWorkflowEngine({
+      checkpoints: new Map([[factoryId, restored]]),
+      persistCheckpoint: persist,
+    });
+    liveEngine = {
+      engine: restoredEngine,
+      detach: () => detachNativeEngineRun(restoredEngine, factoryId),
+    };
+    let checkerRuns = 0;
+    const restoredExecutor = {
+      ...bound,
+      async run(task, signal) {
+        assert.equal(task.stationId, "station_checker", "Completed Maker must never rerun");
+        assert.equal(task.provider, binding);
+        assert.equal(task.providerPin, "required");
+        assert.deepEqual(task.recoveryDeadline, { kind: "unbounded" });
+        assert.deepEqual(task.recoveryParentAttempts, { kind: "unbounded" });
+        assert.equal(task.timeoutMs, undefined);
+        checkerRuns++;
+        result = await bound.run(
+          {
+            ...task,
+            freshSession: true,
+            prompt:
+              "Independently inspect the supplied source fixture. Phase 1 must request this exact source-backed Host journey; Phase 2 must inspect the actual receipt and screenshots. Do not change files or expand scope. " +
+              envelope,
+          },
+          AbortSignal.any([signal, testSignal]),
+        );
+        return result;
+      },
+    };
+    const resumed = await restoredEngine.restore(
+      { factoryId, epoch: 2 },
+      createEngineContext(restoredExecutor),
+    );
+    await Promise.race([
+      resumed.done,
+      new Promise((_, reject) =>
+        testSignal.addEventListener("abort", () => reject(Error("Outer test deadline")), {
+          once: true,
+        }),
+      ),
+    ]);
+    const after = await loadNativeCheckpoint(checkpointRoot);
+    report.afterCheckpoint = after;
+    report.restoredCheckerRuns = checkerRuns;
+    report.completedMakerPreserved = JSON.stringify(after.tasks[0]) === preservedMaker;
+    report.makerCaptureMetadataUnchanged =
+      (await readFile(path.join(cwd, ".openfactory/module-captures.json"), "utf8")) ===
+      captureMetadata;
+    assert(report.completedMakerPreserved);
+    assert(report.makerCaptureMetadataUnchanged);
+    assert.equal(checkerRuns, 1);
+    assert(
+      after.tasks.every((task) => task.status === "completed"),
+      "Restored Factory must complete both stations",
+    );
+    report.scope =
+      "Live opposite-family Luna/Haiku Maker writes a fixed specification; real file checkpoint with legacy expired deadlines and 11 attempts; private daemon restart; unchanged completed Maker; native independent Checker Phase 1, real wide/compact browser and fresh Phase 2. No live planner or unconstrained product-generation claim.";
+  } else {
+    await bound.run(
+      {
+        stationId: "station_fixture",
+        skillId: "implementation",
+        provider: binding,
+        prompt: "Seed the reviewed immutable fixture (no model).",
+        role: "implementation",
+        outputSchema: { type: "object" },
+        authority: "write",
+      },
+      new AbortController().signal,
+    );
+    result = await bound.run(
+      {
+        stationId: "station_checker",
+        skillId: "product-checker",
+        provider: binding,
+        providerPin: "required",
+        role: "checking",
+        outputSchema: { type: "object" },
+        sourceRole: "checking",
+        authority: "verify",
+        freshSession: true,
+        goal: intent.originalGoal,
+        prompt:
+          "Independently inspect the assigned capture; batch index.html, server.mjs, test.mjs, README.md, docs/*.md and openwiki/*.md into one source read. This fixed diagnostic fixture has three approved browser outcomes and no persistence, deployment or external service requirement. Do not change files. Phase 1 cannot claim browser acceptance; request the Host to perform this exact source-backed journey using the following complete envelope after reading the source: " +
+          envelope,
+      },
+      new AbortController().signal,
+    );
+  }
   report.result = result;
   assert.equal(result.exitStatus, "completed");
   const reviewed = JSON.parse(extractJsonObject(result.rawText));
@@ -471,11 +774,25 @@ try {
     Array(6).fill("passed"),
   );
   assert.deepEqual(
-    report.phases.map((p) => p.scope),
+    report.phases
+      .filter(
+        (p) =>
+          p.agentId !==
+          report.beforeCheckpoint?.tasks.find((t) => t.id === "station_fixture")?.resolvedBinding
+            ?.agentId,
+      )
+      .map((p) => p.scope),
     ["app_checker_phase_1", "app_checker_phase_2"],
   );
-  assert.notEqual(report.phases[0].agentId, report.phases[1].agentId);
+  const checkerPhases = report.phases.filter(
+    (p) =>
+      p.agentId !==
+      report.beforeCheckpoint?.tasks.find((t) => t.id === "station_fixture")?.resolvedBinding
+        ?.agentId,
+  );
+  assert.notEqual(checkerPhases[0].agentId, checkerPhases[1].agentId);
   if (provider === "codex") assert.equal(report.commentDelivered, true);
+  if (nextDay) report.nextDayAcceptance = await assertNextDayAcceptance(report);
   report.passed = true;
   console.log(`Real ${model} Phase 1 -> wide/compact browser -> fresh Phase 2 acceptance passed.`);
 } catch (error) {
@@ -484,6 +801,7 @@ try {
   process.exitCode = 1;
 } finally {
   for (const close of [
+    () => liveEngine?.detach(),
     () => client?.close(),
     () => daemon?.close(),
     () => artifacts?.disposeFactory(factoryId),

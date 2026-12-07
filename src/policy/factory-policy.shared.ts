@@ -1,3 +1,4 @@
+import { executionLimits, limitReached } from "../execution-limits.shared";
 import type {
   ArchitectureContractV1,
   FactoryAssemblyV1,
@@ -263,15 +264,16 @@ export function authorizeStationAuthority(pack: FactoryPack, plan: FactoryPlan):
 }
 
 export function authorizeLimits(assembly: FactoryAssemblyV1, plan: FactoryPlan): PolicyResult {
-  if (plan.revision > assembly.limits.maxPlanRevisions) {
+  if (limitReached(plan.revision - 1, executionLimits(assembly).maxPlanRevisions)) {
     return deny("limit_breach", "Plan revision exceeds maxPlanRevisions");
   }
   const parallelWriters = plan.stations.filter(
     (station) => station.authority === "write" && station.parallelizable,
   );
   if (
+    executionLimits(assembly).maxGenerationsPerRole !== null &&
     parallelWriters.length >
-    assembly.limits.maxConcurrentWriters * assembly.limits.maxGenerationsPerRole
+      assembly.limits.maxConcurrentWriters * executionLimits(assembly).maxGenerationsPerRole!
   ) {
     return deny("limit_breach", "Plan exceeds bounded writer generations");
   }

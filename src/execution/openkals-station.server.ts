@@ -1104,10 +1104,10 @@ export function createOpenKalsStationExecutor(
     }
     let generation = Math.max(generations.get(inventoryKey(request)) ?? 0, inventory.floor);
     generations.set(inventoryKey(request), generation);
-    const deadline =
-      request.recoveryDeadline?.kind === "recorded"
-        ? request.recoveryDeadline.at
-        : now() + (request.timeoutMs ?? 45 * 60_000);
+    const deadline = Math.min(
+      request.recoveryDeadline?.kind === "recorded" ? request.recoveryDeadline.at : Infinity,
+      request.timeoutMs === undefined ? Infinity : now() + request.timeoutMs,
+    );
     const restartCrashedProcess = (binding: ProviderModelRef): void => {
       if (crashRestarts === 0 && now() < deadline) {
         crashRestarts += 1;
@@ -1976,7 +1976,7 @@ export function createOpenKalsStationExecutor(
               : await Promise.race([
                   managedCompletion
                     ? Promise.race([
-                        agent.waitForFinish(Math.max(1, deadline - now())),
+                        waitForManagedTurn(agent, deadline, waitSignal),
                         abortTurn(waitSignal),
                       ])
                     : waitReconcile(agent, deadline, waitSignal, request),
@@ -2842,6 +2842,21 @@ export function createOpenKalsStationExecutor(
     };
   }
 
+  async function waitForManagedTurn(
+    agent: HostedAgent,
+    deadline: number,
+    signal: AbortSignal,
+  ): Promise<AgentTurnResult> {
+    for (;;) {
+      if (signal.aborted) return { status: "timeout", error: null, lastMessage: "", usage: null };
+      const remaining = deadline - now();
+      const turn = await agent.waitForFinish(
+        Number.isFinite(remaining) ? Math.max(1, remaining) : 60_000,
+      );
+      if (turn.status !== "timeout" || Number.isFinite(deadline)) return turn;
+    }
+  }
+
   async function waitReconcile(
     agent: HostedAgent,
     deadline: number,
@@ -2852,7 +2867,9 @@ export function createOpenKalsStationExecutor(
     let waitPromise: Promise<AgentTurnResult> | null = null;
     while (remaining() > 0) {
       if (!waitPromise) {
-        waitPromise = agent.waitForFinish(Math.max(1, remaining()));
+        waitPromise = agent.waitForFinish(
+          Number.isFinite(remaining()) ? Math.max(1, remaining()) : undefined,
+        );
       }
       const winner = await Promise.race([
         waitPromise.then((turn) => ({ source: "wait" as const, turn })),

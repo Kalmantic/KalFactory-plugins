@@ -1,3 +1,4 @@
+import { executionLimits } from "./execution-limits.shared";
 import path from "node:path";
 import { opendir, realpath, stat } from "node:fs/promises";
 import type { PluginHandlerContext } from "@openkals/plugin/server";
@@ -563,6 +564,7 @@ export async function readFactorySidebarSummary(
           pendingDecisionQuestion: pendingDecision?.question ?? null,
           stageLabel: station?.name ?? station?.role ?? null,
           lastActivityAt: null,
+          runUntilComplete: executionLimits(snapshot.assembly).maxWallTimeMinutes === null,
           attentionAgents: [],
         });
         plannedStations.push(

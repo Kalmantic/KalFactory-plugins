@@ -134,7 +134,7 @@ export interface StationRunRequest {
   /** Original station deadline, retained across provider changes and cold restore. */
   recoveryDeadline?: StationRecoveryDeadline;
   /** Persisted engine allowance; provider switches cannot replenish it. */
-  recoveryParentAttempts?: { limit: number; used: number };
+  recoveryParentAttempts?: { limit: number; used: number } | { kind: "unbounded" };
   /** Captured owner limits; absence means this station's existing host deadline/attempt policy. */
   recoveryConstraints?: import("@openkals/plugin/server").RecoveryConstraints;
   managedPiJournal?: ManagedPiJournal;

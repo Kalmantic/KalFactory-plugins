@@ -53,6 +53,7 @@ const SOFTWARE_IDS = [
 
 export const SOFTWARE_APPLICATION_TEMPLATE: FactoryTemplateV1 = {
   schemaVersion: 1,
+  executionPolicyVersion: 1,
   id: "software-application.v1",
   revision: 3,
   name: "Software application",
@@ -199,7 +200,7 @@ export const SOFTWARE_APPLICATION_TEMPLATE: FactoryTemplateV1 = {
   dependencies: chain(SOFTWARE_IDS),
   layout: layout(SOFTWARE_IDS),
   // Prefer serial writers on this long graph so a transport drop does not orphan parallel worktrees.
-  limits: { maxConcurrentStations: 2, stationTimeoutMinutes: 60 },
+  limits: { maxConcurrentStations: 2, stationTimeoutMinutes: null },
 };
 
 const PULL_REQUEST_IDS = [
@@ -213,6 +214,7 @@ const PULL_REQUEST_IDS = [
 
 export const PULL_REQUEST_TEMPLATE: FactoryTemplateV1 = {
   schemaVersion: 1,
+  executionPolicyVersion: 1,
   id: "pull-request-template.v1",
   revision: 3,
   name: "Pull request",
@@ -293,11 +295,12 @@ export const PULL_REQUEST_TEMPLATE: FactoryTemplateV1 = {
   ],
   dependencies: chain(PULL_REQUEST_IDS),
   layout: layout(PULL_REQUEST_IDS),
-  limits: { maxConcurrentStations: 3, stationTimeoutMinutes: 45 },
+  limits: { maxConcurrentStations: 3, stationTimeoutMinutes: null },
 };
 
 export const PULL_REQUEST_SHAPED_TEMPLATE: FactoryTemplateV1 = {
   schemaVersion: 1,
+  executionPolicyVersion: 1,
   id: "intake-recommended-pr.v1",
   revision: 1,
   name: "Planner-shaped pull request",
@@ -329,7 +332,7 @@ export const PULL_REQUEST_SHAPED_TEMPLATE: FactoryTemplateV1 = {
   ],
   dependencies: chain(["maker", "checker"]),
   layout: layout(["maker", "checker"]),
-  limits: { maxConcurrentStations: 1, stationTimeoutMinutes: 45 },
+  limits: { maxConcurrentStations: 1, stationTimeoutMinutes: null },
 };
 
 export const REQUIREMENT_PR_TEMPLATE: FactoryTemplateV1 = {
@@ -423,6 +426,7 @@ const MAINTENANCE_IDS = [
 
 export const MAINTENANCE_TEMPLATE: FactoryTemplateV1 = {
   schemaVersion: 1,
+  executionPolicyVersion: 1,
   id: "maintenance.v1",
   revision: 3,
   name: "Maintenance",
@@ -503,13 +507,14 @@ export const MAINTENANCE_TEMPLATE: FactoryTemplateV1 = {
   ],
   dependencies: chain(MAINTENANCE_IDS),
   layout: layout(MAINTENANCE_IDS),
-  limits: { maxConcurrentStations: 3, stationTimeoutMinutes: 45 },
+  limits: { maxConcurrentStations: 3, stationTimeoutMinutes: null },
 };
 
 const APP_MAKER_CHECKER_IDS = ["maker", "checker"] as const;
 
 export const APP_MAKER_CHECKER_TEMPLATE: FactoryTemplateV1 = {
   schemaVersion: 1,
+  executionPolicyVersion: 1,
   id: "app-maker-checker.v1",
   revision: 3,
   name: "Simple app",
@@ -545,13 +550,14 @@ export const APP_MAKER_CHECKER_TEMPLATE: FactoryTemplateV1 = {
   ],
   dependencies: chain(APP_MAKER_CHECKER_IDS),
   layout: layout(APP_MAKER_CHECKER_IDS),
-  limits: { maxConcurrentStations: 1, stationTimeoutMinutes: 60 },
+  limits: { maxConcurrentStations: 1, stationTimeoutMinutes: null },
 };
 
 const MARKETING_IDS = ["market_research", "campaign", "campaign_check"] as const;
 
 export const MARKETING_TEMPLATE: FactoryTemplateV1 = {
   schemaVersion: 1,
+  executionPolicyVersion: 1,
   id: "marketing.v1",
   revision: 1,
   name: "Marketing",
@@ -587,13 +593,14 @@ export const MARKETING_TEMPLATE: FactoryTemplateV1 = {
   ],
   dependencies: chain(MARKETING_IDS),
   layout: layout(MARKETING_IDS),
-  limits: { maxConcurrentStations: 3, stationTimeoutMinutes: 30 },
+  limits: { maxConcurrentStations: 3, stationTimeoutMinutes: null },
 };
 
 const BLANK_IDS = ["maker", "checker"] as const;
 
 export const BLANK_TEMPLATE: FactoryTemplateV1 = {
   schemaVersion: 1,
+  executionPolicyVersion: 1,
   id: "blank.v1",
   revision: 1,
   name: "Blank",
@@ -622,7 +629,7 @@ export const BLANK_TEMPLATE: FactoryTemplateV1 = {
   ],
   dependencies: chain(BLANK_IDS),
   layout: layout(BLANK_IDS),
-  limits: { maxConcurrentStations: 2, stationTimeoutMinutes: 30 },
+  limits: { maxConcurrentStations: 2, stationTimeoutMinutes: null },
 };
 
 export const BUILTIN_FACTORY_TEMPLATES: readonly FactoryTemplateV1[] = [

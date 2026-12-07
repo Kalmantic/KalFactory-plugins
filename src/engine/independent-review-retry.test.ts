@@ -100,6 +100,7 @@ async function fixture(): Promise<{
     makerModeId: "write",
     checkerModeId: "verify",
   });
+  assembly.limits.maxGenerationsPerRole = 3;
   assembly.assurance = { mode: "auto", allowSinglePathFallback: true };
   return {
     cwd,
@@ -428,7 +429,7 @@ describe("explicit independent review retry", () => {
     const { checkpoint: base } = await fixture();
     const checkpoint = parallelExpansionFailure(base);
     const architecture = checkpoint.tasks.find((task) => task.id === "station_architecture")!;
-    architecture.attempts = checkpoint.assembly.limits.maxGenerationsPerRole;
+    architecture.attempts = 3;
 
     expect(() =>
       prepareParallelExpansionRetryCheckpoint({
@@ -611,7 +612,7 @@ describe("explicit independent review retry", () => {
   test("refuses an exhausted final reviewer before reading the sealed capture", async () => {
     const { cwd, checkpoint, artifacts } = await fixture();
     const checker = checkpoint.tasks.find((task) => task.id === "station_checker")!;
-    checker.attempts = checkpoint.assembly.limits.maxGenerationsPerRole;
+    checker.attempts = 3;
     const captureAccess = vi.fn(async () => {
       throw new Error("capture access must not occur");
     });

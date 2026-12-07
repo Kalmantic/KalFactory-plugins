@@ -765,7 +765,7 @@ export function createBoundStationExecutor(options: {
         prompt: skill,
         cwd,
         authority,
-        timeoutMs: options.timeoutMs ?? request.timeoutMs ?? 45 * 60 * 1_000,
+        timeoutMs: options.timeoutMs ?? request.timeoutMs,
         outputSchema: request.outputSchema.type ? request.outputSchema : { type: "object" },
         goalScope: stationGoalScope(
           options.pack.id,
@@ -780,7 +780,8 @@ export function createBoundStationExecutor(options: {
       };
       options.contextHandoffRecorder?.register(innerRequest, contextSources);
       const startedAt = now();
-      let deadline = startedAt + innerRequest.timeoutMs;
+      let deadline =
+        innerRequest.timeoutMs === undefined ? Infinity : startedAt + innerRequest.timeoutMs;
       if (innerRequest.recoveryDeadline?.kind === "recorded")
         deadline = Math.min(deadline, innerRequest.recoveryDeadline.at);
       if (innerRequest.recoveryDeadline?.kind === "not_recorded") deadline = startedAt;
@@ -1573,7 +1574,7 @@ export function createBoundStationExecutor(options: {
         freshSession: true,
         repairAgentId: undefined,
         repairAgentGeneration: undefined,
-        timeoutMs: finalCheckerTimeoutMs,
+        timeoutMs: Number.isFinite(finalCheckerTimeoutMs) ? finalCheckerTimeoutMs : undefined,
         resumeNote: hostBrowserReceiptNote(
           host,
           options.repoRoot,
@@ -1723,7 +1724,7 @@ export function createBoundStationExecutor(options: {
           ? "app_checker_phase_1"
           : input.request.goalScope,
         freshSession: false,
-        timeoutMs: remainingMs,
+        timeoutMs: Number.isFinite(remainingMs) ? remainingMs : undefined,
         commandId: hostBrowserCorrectionCommandId(
           options.factoryId,
           input.request.stationId,

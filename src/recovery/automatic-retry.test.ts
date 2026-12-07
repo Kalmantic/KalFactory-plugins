@@ -199,3 +199,23 @@ test("an in-flight reset neither overlaps recovery nor rearms a stale attempt", 
   expect(tries).toEqual([1, 1]);
   retry.cancelAll();
 });
+
+test("unlimited recovery repeats the final backoff without doubling work and stops on shutdown", async () => {
+  vi.useFakeTimers();
+  const tries: number[] = [];
+  const retry = createAutomaticRetry({
+    delaysMs: [1_000, 5_000],
+    repeatLastDelay: true,
+    attempt: async (_key, n) => {
+      tries.push(n);
+      return "again";
+    },
+  });
+  retry.schedule("factory_a");
+  retry.schedule("factory_a");
+  await vi.advanceTimersByTimeAsync(21_000);
+  expect(tries).toEqual([1, 2, 3, 4, 5]);
+  retry.cancelAll();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(tries).toEqual([1, 2, 3, 4, 5]);
+});

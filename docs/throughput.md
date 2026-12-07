@@ -133,13 +133,32 @@ model in the same family still requires the user's choice. Historical pins creat
 Medic may be released back to the approved plan. An unpinned station may move
 within its pool while retaining independent review and the existing cost limit.
 
-Keep the original station deadline through provider switches, retries and cold
-restore. Pausing or detaching does not grant another time budget. Older started
-checkpoints keep deadline evidence as **not recorded**; that absence cannot
-authorize another worker. An exhausted, missing or unverified recovery
-budget remains a recorded stop reason and does not consume further generations
-retrying the same admission. The shared goal, budget and Stop contract is in
+Factory and PR runs continue until independently verified completion by default.
+Record unlimited time and repair attempts explicitly in checkpoints and recovery
+grants. A next-day resume keeps completed Makers, captures, findings and exact
+model pins, and dispatches only unfinished work. Stop and user pause remain
+terminal for automatic recovery; reading an archived run cannot restart it.
+An active unlimited run may reattach after overnight inactivity. Provider retry
+backs off and keeps the final interval while the run is eligible; shutdown, Stop
+and changed decisions end that schedule.
+
+Finite limits are opt-in. Current assemblies and templates mark their limits
+with `executionPolicyVersion: 1`; null means unlimited. A chosen station/run
+deadline and repair allowance retain their original scope through retries and
+restart. Earlier versions generated numeric defaults without recording user
+budget intent. Those legacy automatic ceilings no longer block a resumed run;
+completed station records and immutable approved contracts remain unchanged.
+Native goal token/spend budgets and separately captured user constraints remain
+authoritative. The shared owner contract is in
 [agent lifecycle](../../Software-Factory-Core/docs/agent-lifecycle.md#quota-recovery).
+
+Keep connection, browser readiness and shutdown timeouts bounded so a hung
+operation can be diagnosed. A timeout is an operation failure, not permission
+to reset explicit budgets, duplicate a writer or declare success. Product
+rejections keep their evidence and go back for repair without a fixed round
+ceiling. Unconfirmed worker/goal ownership, an unavailable required pin and
+provider sign-in/quota still wait for their required resolution. Do not spin
+fresh workers against the same uncertain ownership failure.
 
 A confirmed local process crash gets one fresh session on the same model. A
 second crash stays a visible station failure. An unconfirmed managed Pi turn,

@@ -516,6 +516,10 @@ describe("A station pinned to a provider that cannot run", () => {
 describe("A run found waiting for a provider", () => {
   test("a run left waiting long ago does not retry itself when read", async () => {
     const run = await waitingRun({});
+    const checkpoint = (await loadNativeCheckpoint(run.root))!;
+    checkpoint.assembly.executionPolicyVersion = 1;
+    checkpoint.assembly.limits.maxWallTimeMinutes = 180;
+    persistNativeCheckpointSync(run.root, checkpoint);
     const old = new Date(Date.now() - 3 * 24 * 60 * 60_000);
     await utimes(path.join(run.root, "engine-checkpoint.json"), old, old);
     const host = new RecordingHost();
@@ -547,8 +551,10 @@ describe("A run found waiting for a provider", () => {
     }
   }, 20_000);
 
-  test("a run that waited recently retries itself when read", async () => {
+  test("an unlimited run waiting since yesterday retries on its pinned provider", async () => {
     const run = await waitingRun({});
+    const old = new Date(Date.now() - 2 * 24 * 60 * 60_000);
+    await utimes(path.join(run.root, "engine-checkpoint.json"), old, old);
     const runtime = createFactoryRuntime({
       host: new RecordingHost(),
       skipLiveModes: true,

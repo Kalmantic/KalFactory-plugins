@@ -20,6 +20,7 @@ function sharedAssembly(
 ): Omit<FactoryAssemblyV1, "id" | "mode" | "pack" | "limits"> {
   return {
     schemaVersion: 1,
+    executionPolicyVersion: 1,
     packDigest: input.packDigest,
     workflow: "adaptive-software.v1",
     engine: "native.v1",

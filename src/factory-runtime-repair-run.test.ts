@@ -144,6 +144,7 @@ async function fixture(options: { exhausted?: boolean } = {}) {
     makerModeId: "write",
     checkerModeId: "verify",
   });
+  assembly.limits.maxGenerationsPerRole = 5;
   const compiled = compileFactoryTemplate({
     template: APP_MAKER_CHECKER_TEMPLATE,
     pack: pack.pack,
@@ -223,11 +224,7 @@ async function fixture(options: { exhausted?: boolean } = {}) {
             : "canceled",
       generation: station.stationId === reviewerPlan.stationId ? 9 : 4,
       attempts:
-        station.stationId === authorPlan.stationId
-          ? options.exhausted === false
-            ? 1
-            : ledger.assembly.limits.maxGenerationsPerRole
-          : 1,
+        station.stationId === authorPlan.stationId ? (options.exhausted === false ? 1 : 5) : 1,
       ...(station.stationId === reviewerPlan.stationId
         ? {
             lastResultGeneration: 9,

@@ -114,18 +114,19 @@ export const TeamFormationSchema = z
 
 export const FactoryLimitsSchema = z
   .object({
-    maxPlanRevisions: z.number().int().positive(),
-    maxGenerationsPerRole: z.number().int().positive(),
-    maxStallCycles: z.number().int().positive(),
+    maxPlanRevisions: z.number().int().positive().nullable(),
+    maxGenerationsPerRole: z.number().int().positive().nullable(),
+    maxStallCycles: z.number().int().positive().nullable(),
     maxConcurrentStations: z.number().int().positive(),
     maxConcurrentWriters: z.number().int().positive(),
-    stationTimeoutMinutes: z.number().int().positive(),
-    maxWallTimeMinutes: z.number().int().positive(),
+    stationTimeoutMinutes: z.number().int().positive().nullable(),
+    maxWallTimeMinutes: z.number().int().positive().nullable(),
   })
   .strict();
 
 export const FactoryAssemblySchema = z
   .object({
+    executionPolicyVersion: z.literal(1).optional(),
     schemaVersion: z.literal(1),
     id: VersionedIdSchema,
     mode: FactoryModeSchema,

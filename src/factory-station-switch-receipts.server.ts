@@ -1,3 +1,4 @@
+import { executionLimits } from "./execution-limits.shared";
 import { createHash } from "node:crypto";
 import type { FactoryAssemblyV1 } from "./contracts.shared";
 import { MEDIC_COMMAND_PREFIX, type NativeCheckpoint } from "./engine/native-engine.server";
@@ -56,7 +57,10 @@ export function receiptSwitchedStation(
     providers.add(approvedAssembly.governorProvider);
   }
   const generations = new Set<number>([task.generation]);
-  const historicalLimit = Math.min(task.generation, approvedAssembly.limits.maxGenerationsPerRole);
+  const historicalLimit = Math.min(
+    task.generation,
+    executionLimits(approvedAssembly).maxGenerationsPerRole ?? task.generation,
+  );
   for (let generation = 0; generation <= historicalLimit; generation += 1) {
     generations.add(generation);
   }

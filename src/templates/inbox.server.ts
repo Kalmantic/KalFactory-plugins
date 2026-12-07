@@ -58,7 +58,8 @@ export function completeTemplateDraft(raw: unknown, fileName: string): unknown {
   draft.target ??= "existing_workspace";
   draft.defaultModelChoice ??= { mode: "auto" };
   draft.dependencies ??= [];
-  draft.limits ??= { maxConcurrentStations: 4, stationTimeoutMinutes: 60 };
+  draft.limits ??= { maxConcurrentStations: 4, stationTimeoutMinutes: null };
+  draft.executionPolicyVersion ??= 1;
   if (!draft.layout && Array.isArray(draft.stations)) {
     draft.layout = Object.fromEntries(
       (draft.stations as Array<{ id?: unknown }>).flatMap((station, index) =>

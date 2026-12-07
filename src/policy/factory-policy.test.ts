@@ -139,6 +139,7 @@ describe("factory policy", () => {
       makerModeId: "write",
       checkerModeId: "verify",
     });
+    assembly.limits.maxPlanRevisions = 4;
     const formed = formTeam({ pack: pack.pack, assembly, bindings: BINDINGS });
     expect(
       authorizeLimits(assembly, { ...formed.plan, revision: assembly.limits.maxPlanRevisions + 1 })

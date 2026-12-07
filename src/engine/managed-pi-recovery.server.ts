@@ -1,3 +1,4 @@
+import { executionLimits } from "../execution-limits.shared";
 import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import { NativeEngineError } from "./errors.shared";
@@ -58,8 +59,10 @@ export function planManagedPiRecovery(checkpoint: NativeCheckpoint): ManagedPiRe
           task.controlState === "pausing" ||
           (task.status === "waiting" && task.controlState !== "paused") ||
           task.freshSession ||
-          checkpoint.recoveryDeadline?.kind !== "recorded" ||
-          task.recoveryDeadline?.kind !== "recorded"
+          (executionLimits(checkpoint.assembly).maxWallTimeMinutes !== null &&
+            checkpoint.recoveryDeadline?.kind !== "recorded") ||
+          (executionLimits(checkpoint.assembly).stationTimeoutMinutes !== null &&
+            task.recoveryDeadline?.kind !== "recorded")
         )
           throw managedPiRecoveryRequired();
         pending.add(task.id);

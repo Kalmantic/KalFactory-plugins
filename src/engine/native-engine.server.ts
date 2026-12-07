@@ -1,3 +1,4 @@
+import { executionLimits, limitReached } from "../execution-limits.shared";
 import { isVerificationEnvironmentBlock } from "../execution/host-browser-verification.shared";
 import { bindingIndependenceClass } from "../harness/provider-binding-identity.shared";
 import { createHash } from "node:crypto";
@@ -218,10 +219,13 @@ export function createNativeWorkflowEngine(options?: {
         plan: input.plan,
         goal: input.goal ?? "",
         cwd: input.cwd ?? "",
-        recoveryDeadline: {
-          kind: "recorded",
-          at: Date.now() + input.assembly.limits.maxWallTimeMinutes * 60_000,
-        },
+        recoveryDeadline:
+          executionLimits(input.assembly).maxWallTimeMinutes === null
+            ? { kind: "unbounded" }
+            : {
+                kind: "recorded",
+                at: Date.now() + executionLimits(input.assembly).maxWallTimeMinutes! * 60_000,
+              },
         intentDigest: input.intentDigest,
         runContract: input.runContract,
         tasks: initialTasks(input.plan, input.customDependenciesByStation),
@@ -517,9 +521,12 @@ function openRun(input: NativeCheckpoint & { context: EngineContext }): RunState
     plan: input.plan,
     goal: input.goal,
     cwd: input.cwd,
-    recoveryDeadline: input.recoveryDeadline
-      ? { ...input.recoveryDeadline }
-      : { kind: "not_recorded" },
+    recoveryDeadline:
+      executionLimits(input.assembly).maxWallTimeMinutes === null
+        ? { kind: "unbounded" }
+        : input.recoveryDeadline
+          ? { ...input.recoveryDeadline }
+          : { kind: "not_recorded" },
     intentDigest: input.intentDigest,
     runContract: input.runContract,
     tasks: input.tasks.map((task) => ({
@@ -527,6 +534,11 @@ function openRun(input: NativeCheckpoint & { context: EngineContext }): RunState
       dependsOn: [...task.dependsOn],
       resumeNote: task.resumeNote,
       timing: task.timing ? { ...task.timing } : undefined,
+      recoveryDeadline:
+        task.status !== "completed" &&
+        executionLimits(input.assembly).stationTimeoutMinutes === null
+          ? { kind: "unbounded" }
+          : task.recoveryDeadline,
     })),
     managedPiAttempts: input.managedPiAttempts?.map((attempt) => ({
       ...attempt,
@@ -1563,17 +1575,21 @@ function intersectRecoveryDeadlines(
   station: NonNullable<TaskRecord["recoveryDeadline"]>,
   run: NativeCheckpoint["recoveryDeadline"],
 ): NonNullable<TaskRecord["recoveryDeadline"]> {
+  if (station.kind === "unbounded") return run ?? { kind: "not_recorded" };
+  if (run?.kind === "unbounded") return station;
   if (station.kind !== "recorded" || run?.kind !== "recorded") return { kind: "not_recorded" };
   return { kind: "recorded", at: Math.min(station.at, run.at) };
 }
 
 function launch(state: RunState, task: TaskRecord): void {
-  // A new provider or process cannot grant another station time budget.
-  // Older in-flight checkpoints cannot reconstruct when their first budget began.
+  const limits = executionLimits(state.assembly);
+  // Explicit limits retain their original deadline; the normal policy is saved as unbounded.
   task.recoveryDeadline ??=
-    task.attempts === 0
-      ? { kind: "recorded", at: Date.now() + state.assembly.limits.stationTimeoutMinutes * 60_000 }
-      : { kind: "not_recorded" };
+    limits.stationTimeoutMinutes === null
+      ? { kind: "unbounded" }
+      : task.attempts === 0
+        ? { kind: "recorded", at: Date.now() + limits.stationTimeoutMinutes * 60_000 }
+        : { kind: "not_recorded" };
   task.recoveryDeadline = intersectRecoveryDeadlines(task.recoveryDeadline, state.recoveryDeadline);
   if (!state.managedPiRecoveries.has(task.id)) {
     task.attempts += 1;
@@ -1657,12 +1673,18 @@ async function runStation(
         independenceClass: task.independenceClass,
         goal: state.goal,
         intentDigest: state.intentDigest,
-        timeoutMs: state.assembly.limits.stationTimeoutMinutes * 60_000,
+        timeoutMs:
+          executionLimits(state.assembly).stationTimeoutMinutes === null
+            ? undefined
+            : executionLimits(state.assembly).stationTimeoutMinutes! * 60_000,
         recoveryDeadline: task.recoveryDeadline,
-        recoveryParentAttempts: {
-          limit: state.assembly.limits.maxGenerationsPerRole,
-          used: task.attempts,
-        },
+        recoveryParentAttempts:
+          executionLimits(state.assembly).maxGenerationsPerRole === null
+            ? { kind: "unbounded" }
+            : {
+                limit: executionLimits(state.assembly).maxGenerationsPerRole!,
+                used: task.attempts,
+              },
         resumeNote: task.resumeNote,
         writeScopes: writeScopesFor(task, architecture),
         moduleBrief: moduleBriefFor(task, architecture),
@@ -2004,7 +2026,7 @@ async function acceptResult(
     // Preserve the partial work. An incomplete result is not a failed
     // station, but it must not spin forever on the same missing receipt.
     task.lastResultGeneration = undefined;
-    if (task.attempts >= state.assembly.limits.maxGenerationsPerRole) {
+    if (limitReached(task.attempts, executionLimits(state.assembly).maxGenerationsPerRole)) {
       failTask(state, task);
       return;
     }
@@ -2456,7 +2478,7 @@ function bounceEmptyWriter(state: RunState, task: TaskRecord, rawText: string): 
   if (!payload) {
     return false;
   }
-  if (task.attempts >= state.assembly.limits.maxGenerationsPerRole) {
+  if (limitReached(task.attempts, executionLimits(state.assembly).maxGenerationsPerRole)) {
     return false;
   }
   const discarded = listedPaths(payload.discarded);
@@ -2483,6 +2505,11 @@ function bounceFailedStation(state: RunState, task: TaskRecord, rawText: string)
   if (
     code?.startsWith("station_recovery_") ||
     code === "station_task_limit_reached" ||
+    code === "native_goal_settlement_unconfirmed" ||
+    code === "station_worker_cleanup_uncertain" ||
+    code === "managed_pi_uncertain" ||
+    code === "station_process_crash" ||
+    code === "host_update_required" ||
     code === "waiting_for_provider" ||
     failureCode(rawText) === "host_verification_request_exhausted" ||
     failureCode(rawText) === "incomplete_station_contract" ||
@@ -2490,7 +2517,7 @@ function bounceFailedStation(state: RunState, task: TaskRecord, rawText: string)
   ) {
     return false;
   }
-  if (task.attempts >= state.assembly.limits.maxGenerationsPerRole) {
+  if (limitReached(task.attempts, executionLimits(state.assembly).maxGenerationsPerRole)) {
     return false;
   }
   const file = failureFile(rawText, taskSourceRole(task));
@@ -2610,7 +2637,7 @@ function reviewGate(
     return "environment_blocked";
   }
   const summary = reviewSummary(rawText, author.provider, state.cwd);
-  if (author.attempts >= state.assembly.limits.maxGenerationsPerRole) {
+  if (limitReached(author.attempts, executionLimits(state.assembly).maxGenerationsPerRole)) {
     state.reviewEvents.push({
       authorRole: author.role,
       reviewerRole: task.role,
@@ -2678,7 +2705,7 @@ export function exhaustedReviewFromCheckpoint(
     if (
       !author ||
       author.status !== "completed" ||
-      author.attempts < checkpoint.assembly.limits.maxGenerationsPerRole
+      !limitReached(author.attempts, executionLimits(checkpoint.assembly).maxGenerationsPerRole)
     ) {
       continue;
     }

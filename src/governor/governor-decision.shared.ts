@@ -13,7 +13,7 @@ export const GovernorDecisionV1Schema = z
       .optional(),
     why: z.string().min(1),
     lastNamedMiss: z.string().min(1).optional(),
-    remainingBudget: z.object({ repairsLeft: z.number().int().nonnegative() }).strict(),
+    remainingBudget: z.object({ repairsLeft: z.number().int().nonnegative().nullable() }).strict(),
   })
   .strict();
 

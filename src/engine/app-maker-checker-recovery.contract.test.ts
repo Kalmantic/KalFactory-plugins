@@ -397,7 +397,7 @@ describe("app-maker-checker.v1 recovery contract", () => {
           dependsOn: station.dependsOn ?? [],
           status: "completed" as const,
           generation: station.stationId === maker.stationId ? 7 : 5,
-          attempts: assembly.limits.maxGenerationsPerRole,
+          attempts: 7,
           lastRawText: JSON.stringify({ verdict: "accept", blocking: [] }),
         })),
         commandIds: [],

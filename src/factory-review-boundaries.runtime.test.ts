@@ -118,13 +118,15 @@ process.on('SIGTERM',()=>server.close(()=>process.exit(0)));
       gitCommonDir,
       holderId: "review-boundary-fixture",
     });
+    const assembly =
+      mode === "pull_request" ? softwarePrPreset(preset) : softwareApplicationPreset(preset);
+    assembly.limits.maxGenerationsPerRole = 5;
     const formed = await service.start({
       cwd,
       workspaceId: "wks_review_boundary",
       goal: "Preserve filtered exports.",
       packId,
-      assembly:
-        mode === "pull_request" ? softwarePrPreset(preset) : softwareApplicationPreset(preset),
+      assembly,
       bindings,
       ...(reviewWorkspaceOwnership ? { reviewWorkspaceOwnership } : {}),
     });
@@ -179,8 +181,7 @@ process.on('SIGTERM',()=>server.close(()=>process.exit(0)));
               ? "completed"
               : "canceled",
         generation: 1,
-        attempts:
-          station.stationId === maker.stationId ? ledger.assembly.limits.maxGenerationsPerRole : 1,
+        attempts: station.stationId === maker.stationId ? 5 : 1,
         ...(station.stationId === reviewer.stationId
           ? {
               lastResultGeneration: 1,
@@ -229,6 +230,7 @@ process.on('SIGTERM',()=>server.close(()=>process.exit(0)));
       },
       agents: {
         list: async () => ({ entries: [] }),
+        listHistory: async () => ({ entries: [], pageInfo: { hasMore: false, nextCursor: null } }),
         create: async (request: unknown) => {
           created.push(request);
           throw new Error("Repair preparation must not dispatch agents");

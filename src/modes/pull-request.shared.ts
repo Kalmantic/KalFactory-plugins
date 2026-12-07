@@ -1,3 +1,4 @@
+import type { FactoryAssemblyV1 } from "../contracts.shared";
 export const PULL_REQUEST_MODE = "pull_request" as const;
 export const PULL_REQUEST_PRIMARY_OUTCOME = "review_ready_change" as const;
 
@@ -15,15 +16,15 @@ const SMALL_CHURN = 300;
 const MEDIUM_FILES = 30;
 const MEDIUM_CHURN = 1500;
 
-export function pullRequestLimits() {
+export function pullRequestLimits(): FactoryAssemblyV1["limits"] {
   return {
-    maxPlanRevisions: 4,
-    maxGenerationsPerRole: 3,
-    maxStallCycles: 2,
+    maxPlanRevisions: null,
+    maxGenerationsPerRole: null,
+    maxStallCycles: null,
     maxConcurrentStations: 1,
     maxConcurrentWriters: 1,
-    stationTimeoutMinutes: 45,
-    maxWallTimeMinutes: 180,
+    stationTimeoutMinutes: null,
+    maxWallTimeMinutes: null,
   };
 }
 

@@ -919,7 +919,10 @@ test.each(["prepared", "paused", "confirmed"])(
       await expect(f.engine.restore({ factoryId, epoch: 2 }, f.context)).rejects.toMatchObject({
         code: "managed_pi_recovery_required",
       });
-      expect(f.verify).not.toHaveBeenCalled();
+      // An explicitly unlimited Factory may inspect an acknowledged handoff.
+      // Unknown target state still cannot reopen the source or replay startup.
+      if (phase === "confirmed") expect(f.verify).toHaveBeenCalledTimes(1);
+      else expect(f.verify).not.toHaveBeenCalled();
       expect(f.requests).toHaveLength(0);
       expect(f.writes).not.toHaveBeenCalled();
     } finally {
@@ -1146,6 +1149,12 @@ function unfinishedHandoffCheckpoint() {
   delete task.lastResultGeneration;
   delete task.lastRawText;
   delete task.resolvedBinding;
+  // This branch specifically verifies an explicit finite handoff allowance.
+  Object.assign(saved.assembly.limits, {
+    stationTimeoutMinutes: 1,
+    maxWallTimeMinutes: 1,
+    maxGenerationsPerRole: 5,
+  });
   saved.recoveryDeadline = { kind: "recorded", at: Date.now() + 60000 };
   task.recoveryDeadline = saved.recoveryDeadline;
   return { saved, attempt };

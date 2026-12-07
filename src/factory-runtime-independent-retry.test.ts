@@ -135,6 +135,7 @@ async function needsAttentionFixture(options?: { owned?: boolean }) {
     makerModeId: "write",
     checkerModeId: "verify",
   });
+  assembly.limits.maxGenerationsPerRole = 3;
   const gitCommonDir = await resolveGitCommonDir(cwd);
   const service = createFactoryService({ cwd, gitCommonDir, holderId: "retry-fixture" });
   const formed = await service.start({
@@ -562,7 +563,7 @@ async function exhaustedFixture() {
   const author = fixture.checkpoint.tasks.find((task) => task.role === "implementation");
   const task = fixture.checkpoint.tasks.find((candidate) => candidate.id === reviewer?.stationId);
   if (!reviewer || !author || !task) throw new Error("Expected the real PR Maker/Checker plan");
-  author.attempts = fixture.checkpoint.assembly.limits.maxGenerationsPerRole;
+  author.attempts = 3;
   task.status = "failed";
   task.generation = 12;
   task.lastResultGeneration = 12;

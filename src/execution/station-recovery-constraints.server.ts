@@ -46,16 +46,24 @@ export function captureStationRecoveryConstraints(
     spendMicros: { kind: "unbounded" },
     // Unused provider slots from earlier engine generations stay consumed. This
     // monotone upper bound survives retry/restore without replenishing attempts.
-    attempts: request.recoveryParentAttempts
-      ? {
-          kind: "recorded",
-          limit: request.recoveryParentAttempts.limit * input.maxAttempts,
-          used:
-            Math.max(0, request.recoveryParentAttempts.used - 1) * input.maxAttempts +
-            input.attemptsUsed,
-        }
-      : { kind: "not_recorded" },
-    deadline: request.recoveryDeadline ?? { kind: "recorded", at: input.deadline },
+    attempts:
+      request.recoveryParentAttempts && "kind" in request.recoveryParentAttempts
+        ? { kind: "unbounded" }
+        : request.recoveryParentAttempts
+          ? {
+              kind: "recorded",
+              limit: request.recoveryParentAttempts.limit * input.maxAttempts,
+              used:
+                Math.max(0, request.recoveryParentAttempts.used - 1) * input.maxAttempts +
+                input.attemptsUsed,
+            }
+          : { kind: "not_recorded" },
+    deadline:
+      request.recoveryDeadline?.kind === "not_recorded"
+        ? request.recoveryDeadline
+        : Number.isFinite(input.deadline)
+          ? { kind: "recorded", at: input.deadline }
+          : (request.recoveryDeadline ?? { kind: "unbounded" }),
     pin: { kind: request.providerPin ?? "preferred", binding: request.provider },
     allowedModels: [...new Set([request.provider, ...input.pool])],
     independentReview: {

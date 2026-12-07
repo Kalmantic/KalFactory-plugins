@@ -181,6 +181,7 @@ export function playbookTemplateFromPlaybook(playbook: PlaybookV1): PlaybookTemp
     kind: "ok",
     template: {
       schemaVersion: 1 as const,
+      executionPolicyVersion: 1 as const,
       id: `playbook-${playbook.id}`,
       revision: 0,
       name: playbook.name,
@@ -192,7 +193,7 @@ export function playbookTemplateFromPlaybook(playbook: PlaybookV1): PlaybookTemp
       stations,
       dependencies,
       layout,
-      limits: { maxConcurrentStations: 1, stationTimeoutMinutes: 15 },
+      limits: { maxConcurrentStations: 1, stationTimeoutMinutes: null },
     },
   };
 }

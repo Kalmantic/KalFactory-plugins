@@ -76,6 +76,7 @@ export const FactoryTemplateCitationSchema = z
 
 export const FactoryTemplateV1Schema = z
   .object({
+    executionPolicyVersion: z.literal(1).optional(),
     schemaVersion: z.literal(1),
     id: VersionedIdSchema,
     rolePromptSnapshot: RolePromptSnapshotSchema.optional(),
@@ -113,7 +114,8 @@ export const FactoryTemplateV1Schema = z
           .number()
           .int()
           .positive()
-          .max(24 * 60),
+          .max(24 * 60)
+          .nullable(),
       })
       .strict(),
   })

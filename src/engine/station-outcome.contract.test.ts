@@ -8,6 +8,7 @@ import { NativeCheckpointSchema } from "./native-checkpoint.shared";
 function assembly(maxGenerationsPerRole = 1): FactoryAssemblyV1 {
   return {
     schemaVersion: 1,
+    executionPolicyVersion: 1,
     id: "software-application.v1",
     mode: "greenfield_product",
     pack: "software-application.v1",

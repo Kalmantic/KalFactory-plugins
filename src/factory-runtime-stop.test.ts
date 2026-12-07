@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { access, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -853,8 +853,11 @@ describe("Stop Factory overlay", () => {
     }
   }, 30_000);
 
-  test("a run interrupted by a daemon restart re-attaches by itself", async () => {
+  test("an unlimited run interrupted before yesterday re-attaches by itself", async () => {
     const { cwd, factoryId } = await detachedRunningFactory();
+    const root = factoryRoot(await resolveGitCommonDir(cwd), factoryId);
+    const old = new Date(Date.now() - 2 * 24 * 60 * 60_000);
+    await utimes(path.join(root, ENGINE_CHECKPOINT_FILE), old, old);
     const freshHost = new HeldCancelHost();
     const fresh = createFactoryRuntime({
       host: freshHost,
@@ -879,6 +882,11 @@ describe("Stop Factory overlay", () => {
 });
 
 class HeldCancelAgent implements HostedAgent {
+  // Match the current host's explicit Codex goal protocol; cancellation remains held below.
+  nativeCodexGoal = {
+    start: async (_input: { goalId: string; objective: string; deferActivation?: boolean }) => {},
+    complete: async (_input: { goalId: string; objective: string }) => {},
+  };
   snapshot: HostedAgentSnapshot;
   private readonly waiters: Array<(result: AgentTurnResult) => void> = [];
 

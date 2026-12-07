@@ -64,6 +64,7 @@ export const StationRecoveryDeadlineSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
   z.object({ kind: z.literal("not_recorded") }).strict(),
+  z.object({ kind: z.literal("unbounded") }).strict(),
 ]);
 export type StationRecoveryDeadline = z.infer<typeof StationRecoveryDeadlineSchema>;
 

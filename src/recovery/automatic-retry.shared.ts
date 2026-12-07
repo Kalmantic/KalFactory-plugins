@@ -1,8 +1,4 @@
-/**
- * Self-retry for a run that stopped to wait for a provider: a few tries, each after a longer
- * wait, then it leaves the run for the user's Retry. One schedule per key (a Factory id); a
- * schedule already pending is not doubled. A try reports whether to keep the schedule going.
- */
+/** Backoff per Factory, with at most one pending or running attempt per key. */
 export interface AutomaticRetry {
   schedule(key: string): void;
   /** Forgets a key's tries once it recovered, so a later failure gets the full schedule. */
@@ -12,6 +8,8 @@ export interface AutomaticRetry {
 
 export function createAutomaticRetry(input: {
   delaysMs: readonly number[];
+  /** Keep polling at the final interval; the caller rechecks status, Stop and budgets. */
+  repeatLastDelay?: boolean;
   /** "again" keeps the schedule going (the try failed); "done" ends it. */
   attempt: (key: string, tries: number) => Promise<"done" | "again">;
 }): AutomaticRetry {
@@ -27,21 +25,31 @@ export function createAutomaticRetry(input: {
   let cancelled = false;
   function schedule(key: string): void {
     const entry = state.get(key) ?? { tries: 0, timer: null, running: false, resetAfterRun: false };
-    if (cancelled || entry.timer || entry.running || entry.tries >= input.delaysMs.length) return;
-    entry.timer = setTimeout(() => {
-      entry.timer = null;
-      entry.tries += 1;
-      entry.running = true;
-      void input
-        .attempt(key, entry.tries)
-        .catch(() => "again" as const)
-        .then((outcome) => {
-          entry.running = false;
-          if (entry.resetAfterRun) state.delete(key);
-          else if (outcome === "again") schedule(key);
-          return undefined;
-        });
-    }, input.delaysMs[entry.tries]!);
+    if (
+      cancelled ||
+      entry.timer ||
+      entry.running ||
+      input.delaysMs.length === 0 ||
+      (!input.repeatLastDelay && entry.tries >= input.delaysMs.length)
+    )
+      return;
+    entry.timer = setTimeout(
+      () => {
+        entry.timer = null;
+        entry.tries += 1;
+        entry.running = true;
+        void input
+          .attempt(key, entry.tries)
+          .catch(() => "again" as const)
+          .then((outcome) => {
+            entry.running = false;
+            if (entry.resetAfterRun) state.delete(key);
+            else if (outcome === "again") schedule(key);
+            return undefined;
+          });
+      },
+      input.delaysMs[Math.min(entry.tries, input.delaysMs.length - 1)]!,
+    );
     (entry.timer as { unref?: () => void }).unref?.();
     state.set(key, entry);
   }
