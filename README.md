@@ -1,8 +1,8 @@
-# Open Factory AI
+# KalFactory Plugins
 
-**KalFactory Plugins — by Open Factory AI**
+**KalFactory Plugins — by Kalmantic**
 
-Learn more at [openfactoryai.co](https://openfactoryai.co).
+Learn more at [kalmantic.com/kalfactory](https://www.kalmantic.com/kalfactory).
 
 **Give coding agents a plan, a team, acceptance criteria and independent review.**
 
@@ -158,3 +158,7 @@ disabled on the public repositories.
 
 Licensed under [MIT](LICENSE). Third-party components retain their own licenses
 and copyright notices, including `scripts/vendor-licenses/`.
+
+---
+
+Built by [Kalmantic](https://www.kalmantic.com): Kalmantic is an applied AI lab that studies the work AI can do, builds tools that do it reliably, and publishes open research; teams use our tools or engage us to solve their applied AI problems.
